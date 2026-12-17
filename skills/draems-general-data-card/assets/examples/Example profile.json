@@ -1,0 +1,749 @@
+{
+  "schema": "draems.general-profile/2.0",
+  "profile": "general",
+  "code": "ORG-0000DE01",
+  "example": true,
+  "scope": {
+    "selection": "Examples only",
+    "source": "Local directory walk",
+    "skipped": 0,
+    "asOf": "2026-12-17"
+  },
+  "metrics": {
+    "selected_files": {
+      "value": 1,
+      "unit": "files",
+      "denominator": 1,
+      "basis": "measured",
+      "method": "On-disk occurrences, including containers",
+      "coverage": {
+        "selection": "Examples only",
+        "source": "Local directory walk",
+        "skipped": 0,
+        "asOf": "2026-12-17"
+      }
+    },
+    "selected_bytes": {
+      "value": 3540,
+      "unit": "bytes",
+      "denominator": 1,
+      "basis": "measured",
+      "method": "File sizes on disk",
+      "coverage": {
+        "selection": "Examples only",
+        "source": "Local directory walk",
+        "skipped": 0,
+        "asOf": "2026-12-17"
+      }
+    },
+    "format_file_shares": {
+      "value": {
+        "zip": 1
+      },
+      "unit": "fraction by format",
+      "denominator": 1,
+      "basis": "measured",
+      "method": "File count per recognised suffix divided by selected files",
+      "coverage": {
+        "selection": "Examples only",
+        "source": "Local directory walk",
+        "skipped": 0,
+        "asOf": "2026-12-17"
+      }
+    },
+    "duplicate_files": {
+      "value": 1,
+      "unit": "extra copies",
+      "denominator": 19,
+      "basis": "measured",
+      "method": "SHA-256 over complete reads, including archive members in full mode",
+      "coverage": {
+        "unhashed": 0,
+        "archives": {
+          "seen": 2,
+          "opened": 2,
+          "skipped": 0,
+          "members": 18,
+          "bytes": 2848,
+          "excluded": 0,
+          "partial": 0
+        }
+      }
+    },
+    "filesystem_mtime_bounds": {
+      "value": {
+        "first": "2026-12-17",
+        "last": "2026-12-17"
+      },
+      "unit": "UTC dates",
+      "denominator": 1,
+      "basis": "measured",
+      "method": "Filesystem modification dates of selected files",
+      "coverage": {
+        "selection": "Examples only",
+        "source": "Local directory walk",
+        "skipped": 0,
+        "asOf": "2026-12-17"
+      }
+    },
+    "documents_processed": {
+      "value": 16,
+      "unit": "documents",
+      "denominator": 16,
+      "basis": "measured",
+      "method": "Unique successful document reads by digest and suffix",
+      "coverage": {
+        "eligible": 17,
+        "analysed": 16,
+        "skipped": 0,
+        "copies": 1,
+        "limited": 0,
+        "failed": 0,
+        "byFormat": "See extraction.byFormat"
+      }
+    },
+    "files_with_extracted_text": {
+      "value": 6,
+      "unit": "text units",
+      "denominator": 13,
+      "basis": "measured",
+      "method": "Readable non-empty text samples. Mail counted by unique message",
+      "coverage": {
+        "eligible": 17,
+        "analysed": 16,
+        "skipped": 0,
+        "copies": 1,
+        "limited": 0,
+        "failed": 0,
+        "byFormat": "See extraction.byFormat"
+      }
+    },
+    "extracted_characters": {
+      "value": 294,
+      "unit": "characters",
+      "denominator": 13,
+      "basis": "measured",
+      "method": "First 10,000 characters per sampled document or unique message",
+      "coverage": {
+        "eligible": 17,
+        "analysed": 16,
+        "skipped": 0,
+        "copies": 1,
+        "limited": 0,
+        "failed": 0,
+        "byFormat": "See extraction.byFormat"
+      }
+    },
+    "extracted_words": {
+      "value": 52,
+      "unit": "words",
+      "denominator": 13,
+      "basis": "measured",
+      "method": "First 10,000 characters per sampled document or unique message",
+      "coverage": {
+        "eligible": 17,
+        "analysed": 16,
+        "skipped": 0,
+        "copies": 1,
+        "limited": 0,
+        "failed": 0,
+        "byFormat": "See extraction.byFormat"
+      }
+    },
+    "rows_processed": {
+      "value": 11,
+      "unit": "data rows",
+      "denominator": 9,
+      "basis": "measured",
+      "method": "Complete parsed tables excluding first non-empty header per sheet, plus top-level JSON records. No extrapolation.",
+      "coverage": {
+        "eligible": 17,
+        "analysed": 16,
+        "skipped": 0,
+        "copies": 1,
+        "limited": 0,
+        "failed": 0,
+        "byFormat": "See extraction.byFormat"
+      }
+    },
+    "rows_known_total": {
+      "value": 11,
+      "unit": "data rows",
+      "denominator": 9,
+      "basis": "measured",
+      "method": "Complete parsed tables excluding first non-empty header per sheet, plus top-level JSON records. No extrapolation.",
+      "coverage": {
+        "eligible": 17,
+        "analysed": 16,
+        "skipped": 0,
+        "copies": 1,
+        "limited": 0,
+        "failed": 0,
+        "byFormat": "See extraction.byFormat"
+      }
+    },
+    "pdf_pages_processed": {
+      "value": 1,
+      "unit": "pages",
+      "denominator": 1,
+      "basis": "measured",
+      "method": "First 50 pages per examined PDF, embedded text only",
+      "coverage": {
+        "eligible": 17,
+        "analysed": 16,
+        "skipped": 0,
+        "copies": 1,
+        "limited": 0,
+        "failed": 0,
+        "byFormat": "See extraction.byFormat"
+      }
+    },
+    "pdf_pages_known_total": {
+      "value": 1,
+      "unit": "pages",
+      "denominator": 1,
+      "basis": "measured",
+      "method": "Declared by opened PDFs",
+      "coverage": {
+        "eligible": 17,
+        "analysed": 16,
+        "skipped": 0,
+        "copies": 1,
+        "limited": 0,
+        "failed": 0,
+        "byFormat": "See extraction.byFormat"
+      }
+    },
+    "pdf_no_text_pages": {
+      "value": 0,
+      "unit": "pages",
+      "denominator": 1,
+      "basis": "measured",
+      "method": "First 50 pages per examined PDF, embedded text only",
+      "coverage": {
+        "eligible": 17,
+        "analysed": 16,
+        "skipped": 0,
+        "copies": 1,
+        "limited": 0,
+        "failed": 0,
+        "byFormat": "See extraction.byFormat"
+      }
+    },
+    "eml_content_date_bounds": {
+      "value": null,
+      "unit": "UTC timestamps",
+      "denominator": 0,
+      "basis": "measured",
+      "method": "Date headers with a time zone, once per distinct message per mailbox. Header times are unverified",
+      "coverage": [
+        {
+          "slot": 0,
+          "messages": 1,
+          "sent": 0,
+          "received": 0,
+          "unknown": 1,
+          "repeated": 0,
+          "alternatives": 0,
+          "cut": 0,
+          "broken": 0,
+          "blocked": 0,
+          "owner": "unknown"
+        }
+      ]
+    },
+    "english_document_share": {
+      "value": null,
+      "unit": "fraction",
+      "denominator": 13,
+      "basis": "inferred",
+      "method": "Local trigram inference with word or script confirmation. Denominator includes unknown text units, processing failures and capped selections.",
+      "coverage": {
+        "empty": 7,
+        "short": 5,
+        "uncertain": 1
+      }
+    },
+    "cross_system_cases": {
+      "value": 2,
+      "unit": "cases",
+      "denominator": 2,
+      "basis": "rule-based",
+      "method": "Unambiguous primary case IDs evidenced in at least two mapped systems",
+      "coverage": {
+        "rows": 5,
+        "unkeyed": 0,
+        "overflow": 0,
+        "cases": 2,
+        "ambiguous": 0,
+        "unanchored": 0,
+        "crossSystem": 2,
+        "complete": 1,
+        "missingSystem": 0,
+        "missingStage": 1,
+        "missingDate": 0,
+        "missingOutcome": 1,
+        "unmapped": 0,
+        "invalid": 0,
+        "minSystems": 2,
+        "systems": 2,
+        "folderDepth": 1,
+        "folders": 5,
+        "allStages": 0,
+        "workflow": "support",
+        "partial": false,
+        "stageHits": [
+          2,
+          2,
+          1
+        ],
+        "folderHits": [
+          0,
+          0,
+          0
+        ],
+        "presetStages": true,
+        "links": {
+          "matchedRows": 5,
+          "unanchoredRows": 0,
+          "ambiguousRows": 0,
+          "pairs": [
+            {
+              "first": "CRM",
+              "second": "ERP",
+              "cases": 2
+            }
+          ]
+        }
+      }
+    },
+    "complete_cases": {
+      "value": 1,
+      "unit": "cases",
+      "denominator": 2,
+      "basis": "rule-based",
+      "method": "One anchor, required distinct systems and stages, valid activity date and explicit result. Ambiguous anchors remain in the denominator.",
+      "coverage": {
+        "rows": 5,
+        "unkeyed": 0,
+        "overflow": 0,
+        "cases": 2,
+        "ambiguous": 0,
+        "unanchored": 0,
+        "crossSystem": 2,
+        "complete": 1,
+        "missingSystem": 0,
+        "missingStage": 1,
+        "missingDate": 0,
+        "missingOutcome": 1,
+        "unmapped": 0,
+        "invalid": 0,
+        "minSystems": 2,
+        "systems": 2,
+        "folderDepth": 1,
+        "folders": 5,
+        "allStages": 0,
+        "workflow": "support",
+        "partial": false,
+        "stageHits": [
+          2,
+          2,
+          1
+        ],
+        "folderHits": [
+          0,
+          0,
+          0
+        ],
+        "presetStages": true,
+        "links": {
+          "matchedRows": 5,
+          "unanchoredRows": 0,
+          "ambiguousRows": 0,
+          "pairs": [
+            {
+              "first": "CRM",
+              "second": "ERP",
+              "cases": 2
+            }
+          ]
+        }
+      }
+    },
+    "cross_system_rows": {
+      "value": 5,
+      "unit": "rows",
+      "denominator": 5,
+      "basis": "rule-based",
+      "method": "Mapped row occurrences in unambiguous cases spanning multiple source systems. Exact file copies count once.",
+      "coverage": {
+        "matchedRows": 5,
+        "unanchoredRows": 0,
+        "ambiguousRows": 0,
+        "pairs": [
+          {
+            "first": "CRM",
+            "second": "ERP",
+            "cases": 2
+          }
+        ]
+      }
+    }
+  },
+  "extraction": {
+    "eligible": 17,
+    "analysed": 16,
+    "skipped": 0,
+    "copies": 1,
+    "limited": 0,
+    "failed": 0,
+    "byFormat": [
+      {
+        "suffix": "csv",
+        "analysed": 2,
+        "copies": 1,
+        "failed": 0,
+        "limited": 0,
+        "sampledOut": 0
+      },
+      {
+        "suffix": "docx",
+        "analysed": 1,
+        "copies": 0,
+        "failed": 0,
+        "limited": 0,
+        "sampledOut": 0
+      },
+      {
+        "suffix": "eml",
+        "analysed": 1,
+        "copies": 0,
+        "failed": 0,
+        "limited": 0,
+        "sampledOut": 0
+      },
+      {
+        "suffix": "json",
+        "analysed": 5,
+        "copies": 0,
+        "failed": 0,
+        "limited": 0,
+        "sampledOut": 0
+      },
+      {
+        "suffix": "jsonl",
+        "analysed": 1,
+        "copies": 0,
+        "failed": 0,
+        "limited": 0,
+        "sampledOut": 0
+      },
+      {
+        "suffix": "pdf",
+        "analysed": 1,
+        "copies": 0,
+        "failed": 0,
+        "limited": 0,
+        "sampledOut": 0
+      },
+      {
+        "suffix": "py",
+        "analysed": 2,
+        "copies": 0,
+        "failed": 0,
+        "limited": 0,
+        "sampledOut": 0
+      },
+      {
+        "suffix": "txt",
+        "analysed": 1,
+        "copies": 0,
+        "failed": 0,
+        "limited": 0,
+        "sampledOut": 0
+      },
+      {
+        "suffix": "xlsx",
+        "analysed": 1,
+        "copies": 0,
+        "failed": 0,
+        "limited": 0,
+        "sampledOut": 0
+      },
+      {
+        "suffix": "yml",
+        "analysed": 1,
+        "copies": 0,
+        "failed": 0,
+        "limited": 0,
+        "sampledOut": 0
+      }
+    ],
+    "limits": {
+      "sample": 1000,
+      "maxRows": 1000000,
+      "maxDepth": 5,
+      "maxExpanded": 20000000000,
+      "maxMember": 134217728,
+      "ratio": 200
+    },
+    "reasons": {
+      "blocked": 0,
+      "limited": 0,
+      "encrypted": 0,
+      "unsupported": 0,
+      "damaged": 0
+    }
+  },
+  "history": {
+    "years": {},
+    "dateSources": {
+      "document": 0,
+      "mail": 0,
+      "modified": 0,
+      "unavailable": 16
+    },
+    "mailYears": {}
+  },
+  "languageCounts": {
+    "empty": 7,
+    "short": 5,
+    "uncertain": 1
+  },
+  "mailboxes": [
+    {
+      "slot": 0,
+      "messages": 1,
+      "sent": 0,
+      "received": 0,
+      "unknown": 1,
+      "repeated": 0,
+      "alternatives": 0,
+      "cut": 0,
+      "broken": 0,
+      "blocked": 0,
+      "owner": "unknown"
+    }
+  ],
+  "caseCoverage": {
+    "rows": 5,
+    "unkeyed": 0,
+    "overflow": 0,
+    "cases": 2,
+    "ambiguous": 0,
+    "unanchored": 0,
+    "crossSystem": 2,
+    "complete": 1,
+    "missingSystem": 0,
+    "missingStage": 1,
+    "missingDate": 0,
+    "missingOutcome": 1,
+    "unmapped": 0,
+    "invalid": 0,
+    "minSystems": 2,
+    "systems": 2,
+    "folderDepth": 1,
+    "folders": 5,
+    "allStages": 0,
+    "workflow": "support",
+    "partial": false,
+    "stageHits": [
+      2,
+      2,
+      1
+    ],
+    "folderHits": [
+      0,
+      0,
+      0
+    ],
+    "presetStages": true,
+    "links": {
+      "matchedRows": 5,
+      "unanchoredRows": 0,
+      "ambiguousRows": 0,
+      "pairs": [
+        {
+          "first": "CRM",
+          "second": "ERP",
+          "cases": 2
+        }
+      ]
+    }
+  },
+  "archiveCoverage": {
+    "seen": 2,
+    "opened": 2,
+    "skipped": 0,
+    "members": 18,
+    "bytes": 2848,
+    "excluded": 0,
+    "partial": 0
+  },
+  "formatCounts": [
+    {
+      "suffix": "json",
+      "loose": 0,
+      "looseBytes": 0,
+      "members": 5,
+      "memberBytes": 753,
+      "distinct": 5
+    },
+    {
+      "suffix": "csv",
+      "loose": 0,
+      "looseBytes": 0,
+      "members": 3,
+      "memberBytes": 331,
+      "distinct": 2
+    },
+    {
+      "suffix": "py",
+      "loose": 0,
+      "looseBytes": 0,
+      "members": 2,
+      "memberBytes": 56,
+      "distinct": 2
+    },
+    {
+      "suffix": "zip",
+      "loose": 1,
+      "looseBytes": 3540,
+      "members": 1,
+      "memberBytes": 339,
+      "distinct": 2
+    },
+    {
+      "suffix": "docx",
+      "loose": 0,
+      "looseBytes": 0,
+      "members": 1,
+      "memberBytes": 223,
+      "distinct": 1
+    },
+    {
+      "suffix": "eml",
+      "loose": 0,
+      "looseBytes": 0,
+      "members": 1,
+      "memberBytes": 196,
+      "distinct": 1
+    },
+    {
+      "suffix": "jsonl",
+      "loose": 0,
+      "looseBytes": 0,
+      "members": 1,
+      "memberBytes": 97,
+      "distinct": 1
+    },
+    {
+      "suffix": "pdf",
+      "loose": 0,
+      "looseBytes": 0,
+      "members": 1,
+      "memberBytes": 604,
+      "distinct": 1
+    },
+    {
+      "suffix": "txt",
+      "loose": 0,
+      "looseBytes": 0,
+      "members": 1,
+      "memberBytes": 23,
+      "distinct": 1
+    },
+    {
+      "suffix": "xlsx",
+      "loose": 0,
+      "looseBytes": 0,
+      "members": 1,
+      "memberBytes": 212,
+      "distinct": 1
+    },
+    {
+      "suffix": "yml",
+      "loose": 0,
+      "looseBytes": 0,
+      "members": 1,
+      "memberBytes": 14,
+      "distinct": 1
+    }
+  ],
+  "additionalCounts": {
+    "issues": 1,
+    "jsonRecords": 6,
+    "pullRequests": 2,
+    "merged": 1,
+    "linkedRequests": 2,
+    "reviews": 1,
+    "runs": 1,
+    "passedRuns": 1,
+    "checks": 1,
+    "failedRuns": 1,
+    "sourceFiles": 2,
+    "sourceLines": 2,
+    "testFiles": 1,
+    "paragraphs": 1,
+    "documentWords": 3,
+    "wordTables": 1,
+    "documents": 1,
+    "sheets": 1,
+    "sheetRows": 1,
+    "cells": 2,
+    "formulas": 1,
+    "workbooks": 1,
+    "pdfs": 1,
+    "pdfPages": 1,
+    "pdfChecked": 1,
+    "textPages": 1,
+    "pdfWords": 3,
+    "rows": 7,
+    "columns": 5,
+    "dataRows": 5,
+    "emptyCells": 1,
+    "businessRows": 5,
+    "withId": 5,
+    "withState": 5,
+    "withTime": 5,
+    "withRelated": 2,
+    "withOutcome": 1,
+    "traceRows": 1,
+    "tables": 2,
+    "ciFiles": 1,
+    "lockFiles": 1,
+    "plainWords": 3,
+    "replies": 1,
+    "messages": 1,
+    "attachments": 1,
+    "uniqueAttachments": 1,
+    "attachmentBytes": 4,
+    "distinctRequests": 2,
+    "matchedIssues": 1,
+    "matchedReviews": 1,
+    "matchedCI": 1,
+    "matchedChains": 1
+  },
+  "review": [
+    "Commercial AI training rights remain unresolved or limited.",
+    "Onward sharing is restricted or unconfirmed.",
+    "Confirm privacy exclusions and review the proposed access method.",
+    "Keep customer outcomes separate until each case can be traced to a shipped change.",
+    "Check credentials and contributor details in both current files and history.",
+    "Keep unreviewed dependencies, contributions and client-owned code outside the proposed scope.",
+    "Reproducibility remains unverified.",
+    "Confirm the next delivery and check how later exports will avoid duplicate records.",
+    "State which workflow steps are present and which are missing.",
+    "Count items with a recorded result separately from those without one.",
+    "Earlier exports may be incomplete or out of date compared with the original source.",
+    "Volume figures may include duplicate copies.",
+    "List what the partial export leaves out.",
+    "Attachments may be missing after export.",
+    "Check whether exports overlap before counting them together."
+  ],
+  "limitations": [
+    "Only the selected sources are covered.",
+    "Counts from different units overlap.",
+    "Stage evidence does not establish chronology, legal permission or a verified business outcome."
+  ]
+}

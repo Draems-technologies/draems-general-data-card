@@ -1,0 +1,489 @@
+{
+  "schema": "draems.data-card/1.0",
+  "profile": "general",
+  "code": "ORG-0000DE01",
+  "example": true,
+  "years": {
+    "from": 2026,
+    "to": 2026
+  },
+  "answers": {
+    "sector": "Software",
+    "scope": "Examples only",
+    "origin": "Our organisation",
+    "language": "English",
+    "orgRecordMix": "Code plus business records",
+    "orgUnit": "Reviewed code change",
+    "orgLinking": "Shared ID in one system",
+    "orgFiles": "Partly organised",
+    "orgSystems": "Separate exports",
+    "orgHost": "GitHub",
+    "orgRepo": "Source and tracker exports",
+    "orgTrace": "Issue to pull request",
+    "orgBusinessLink": "Manual matching",
+    "orgWorkflow": "Varies by item",
+    "orgOutcome": "For some items",
+    "orgHistory": "Some past versions",
+    "orgTesting": "Passing and failing tests",
+    "orgRebuild": "Setup recorded but untested",
+    "orgContext": "Sometimes",
+    "orgRefresh": "Weekly",
+    "orgUpdates": "Possible but untested",
+    "orgSource": "Earlier exports only",
+    "orgDuplicates": "Known but still mixed in",
+    "orgExport": "Partial export tested",
+    "orgPortable": "Links only",
+    "orgCodeRights": "Mixed or unresolved",
+    "orgSecrets": "Review pending",
+    "rights": "Further approval needed",
+    "onward": "Unknown",
+    "personal": "Review pending",
+    "redaction": "Unreviewed",
+    "delivery": "Controlled workspace",
+    "sample": "Examples only"
+  },
+  "volumes": [
+    {
+      "source": "GitHub",
+      "unit": "Pull or merge requests",
+      "count": 2,
+      "basis": "Reported count"
+    },
+    {
+      "source": "Helpdesk",
+      "unit": "Support tickets",
+      "count": 2,
+      "basis": "Reported count"
+    }
+  ],
+  "estimates": {},
+  "inventory": {
+    "source": "Local directory walk",
+    "asOf": "2026-12-17",
+    "scope": "Examples only",
+    "skipped": 0,
+    "files": 1,
+    "bytes": 3540,
+    "formats": [
+      {
+        "suffix": "zip",
+        "files": 1,
+        "bytes": 3540,
+        "category": "Archive containers"
+      }
+    ],
+    "categories": [
+      {
+        "category": "Archive containers",
+        "files": 1,
+        "bytes": 3540
+      }
+    ],
+    "years": [
+      {
+        "year": 2026,
+        "files": 1,
+        "bytes": 3540
+      }
+    ],
+    "basis": "On-disk occurrences and bytes, by UTC modification year. SHA-256 covers successful reads only. Archive members are counted separately. Document figures cover examined content only.",
+    "inspection": {
+      "version": 1,
+      "profile": "general",
+      "mode": "full",
+      "algorithm": "SHA-256",
+      "digest": {
+        "files": 19,
+        "bytes": 6388,
+        "unique": 18,
+        "uniqueBytes": 6266,
+        "looseUnique": 1,
+        "looseUniqueBytes": 3540,
+        "loose": 1,
+        "looseBytes": 3540,
+        "unhashed": 0,
+        "duplicates": 1,
+        "duplicateBytes": 122,
+        "newInArchives": 17,
+        "newBytesInArchives": 2726
+      },
+      "archives": {
+        "seen": 2,
+        "opened": 2,
+        "skipped": 0,
+        "members": 18,
+        "bytes": 2848,
+        "excluded": 0,
+        "partial": 0
+      },
+      "documents": {
+        "eligible": 17,
+        "analysed": 16,
+        "skipped": 0,
+        "copies": 1,
+        "limited": 0,
+        "failed": 0
+      },
+      "reasons": {
+        "blocked": 0,
+        "limited": 0,
+        "encrypted": 0,
+        "unsupported": 0,
+        "damaged": 0
+      },
+      "formats": [
+        {
+          "suffix": "json",
+          "loose": 0,
+          "looseBytes": 0,
+          "members": 5,
+          "memberBytes": 753,
+          "distinct": 5
+        },
+        {
+          "suffix": "csv",
+          "loose": 0,
+          "looseBytes": 0,
+          "members": 3,
+          "memberBytes": 331,
+          "distinct": 2
+        },
+        {
+          "suffix": "py",
+          "loose": 0,
+          "looseBytes": 0,
+          "members": 2,
+          "memberBytes": 56,
+          "distinct": 2
+        },
+        {
+          "suffix": "zip",
+          "loose": 1,
+          "looseBytes": 3540,
+          "members": 1,
+          "memberBytes": 339,
+          "distinct": 2
+        },
+        {
+          "suffix": "docx",
+          "loose": 0,
+          "looseBytes": 0,
+          "members": 1,
+          "memberBytes": 223,
+          "distinct": 1
+        },
+        {
+          "suffix": "eml",
+          "loose": 0,
+          "looseBytes": 0,
+          "members": 1,
+          "memberBytes": 196,
+          "distinct": 1
+        },
+        {
+          "suffix": "jsonl",
+          "loose": 0,
+          "looseBytes": 0,
+          "members": 1,
+          "memberBytes": 97,
+          "distinct": 1
+        },
+        {
+          "suffix": "pdf",
+          "loose": 0,
+          "looseBytes": 0,
+          "members": 1,
+          "memberBytes": 604,
+          "distinct": 1
+        },
+        {
+          "suffix": "txt",
+          "loose": 0,
+          "looseBytes": 0,
+          "members": 1,
+          "memberBytes": 23,
+          "distinct": 1
+        },
+        {
+          "suffix": "xlsx",
+          "loose": 0,
+          "looseBytes": 0,
+          "members": 1,
+          "memberBytes": 212,
+          "distinct": 1
+        },
+        {
+          "suffix": "yml",
+          "loose": 0,
+          "looseBytes": 0,
+          "members": 1,
+          "memberBytes": 14,
+          "distinct": 1
+        }
+      ],
+      "metrics": {
+        "issues": 1,
+        "jsonRecords": 6,
+        "pullRequests": 2,
+        "merged": 1,
+        "linkedRequests": 2,
+        "reviews": 1,
+        "runs": 1,
+        "passedRuns": 1,
+        "checks": 1,
+        "failedRuns": 1,
+        "sourceFiles": 2,
+        "sourceLines": 2,
+        "testFiles": 1,
+        "paragraphs": 1,
+        "documentWords": 3,
+        "wordTables": 1,
+        "documents": 1,
+        "sheets": 1,
+        "sheetRows": 1,
+        "cells": 2,
+        "formulas": 1,
+        "workbooks": 1,
+        "pdfs": 1,
+        "pdfPages": 1,
+        "pdfChecked": 1,
+        "textPages": 1,
+        "pdfWords": 3,
+        "rows": 7,
+        "columns": 5,
+        "dataRows": 5,
+        "emptyCells": 1,
+        "businessRows": 5,
+        "withId": 5,
+        "withState": 5,
+        "withTime": 5,
+        "withRelated": 2,
+        "withOutcome": 1,
+        "traceRows": 1,
+        "tables": 2,
+        "ciFiles": 1,
+        "lockFiles": 1,
+        "plainWords": 3,
+        "replies": 1,
+        "messages": 1,
+        "attachments": 1,
+        "uniqueAttachments": 1,
+        "attachmentBytes": 4,
+        "distinctRequests": 2,
+        "matchedIssues": 1,
+        "matchedReviews": 1,
+        "matchedCI": 1,
+        "matchedChains": 1
+      },
+      "evidence": {
+        "version": 1,
+        "sample": {
+          "units": 13,
+          "characters": 294,
+          "words": 52,
+          "withText": 6
+        },
+        "years": {},
+        "mailYears": {},
+        "messageDates": {
+          "first": null,
+          "last": null,
+          "count": 0
+        },
+        "sources": {
+          "document": 0,
+          "mail": 0,
+          "modified": 0,
+          "unavailable": 16
+        },
+        "modified": {
+          "first": "2026-12-17",
+          "last": "2026-12-17"
+        },
+        "languages": {
+          "empty": 7,
+          "short": 5,
+          "uncertain": 1
+        },
+        "cases": {
+          "rows": 5,
+          "unkeyed": 0,
+          "overflow": 0,
+          "cases": 2,
+          "ambiguous": 0,
+          "unanchored": 0,
+          "crossSystem": 2,
+          "complete": 1,
+          "missingSystem": 0,
+          "missingStage": 1,
+          "missingDate": 0,
+          "missingOutcome": 1,
+          "unmapped": 0,
+          "invalid": 0,
+          "minSystems": 2,
+          "systems": 2,
+          "folderDepth": 1,
+          "folders": 5,
+          "allStages": 0,
+          "workflow": "support",
+          "partial": false,
+          "stageHits": [
+            2,
+            2,
+            1
+          ],
+          "folderHits": [
+            0,
+            0,
+            0
+          ],
+          "presetStages": true,
+          "links": {
+            "matchedRows": 5,
+            "unanchoredRows": 0,
+            "ambiguousRows": 0,
+            "pairs": [
+              {
+                "first": "CRM",
+                "second": "ERP",
+                "cases": 2
+              }
+            ]
+          }
+        },
+        "mailboxes": [
+          {
+            "slot": 0,
+            "messages": 1,
+            "sent": 0,
+            "received": 0,
+            "unknown": 1,
+            "repeated": 0,
+            "alternatives": 0,
+            "cut": 0,
+            "broken": 0,
+            "blocked": 0,
+            "owner": "unknown"
+          }
+        ],
+        "extra": {
+          "multiPartSets": 0,
+          "orphanVolumes": 0,
+          "sampledOut": 0
+        },
+        "limits": {
+          "sample": 1000,
+          "maxRows": 1000000,
+          "maxDepth": 5,
+          "maxExpanded": 20000000000,
+          "maxMember": 134217728,
+          "ratio": 200
+        },
+        "byFormat": [
+          {
+            "suffix": "csv",
+            "analysed": 2,
+            "copies": 1,
+            "failed": 0,
+            "limited": 0,
+            "sampledOut": 0
+          },
+          {
+            "suffix": "docx",
+            "analysed": 1,
+            "copies": 0,
+            "failed": 0,
+            "limited": 0,
+            "sampledOut": 0
+          },
+          {
+            "suffix": "eml",
+            "analysed": 1,
+            "copies": 0,
+            "failed": 0,
+            "limited": 0,
+            "sampledOut": 0
+          },
+          {
+            "suffix": "json",
+            "analysed": 5,
+            "copies": 0,
+            "failed": 0,
+            "limited": 0,
+            "sampledOut": 0
+          },
+          {
+            "suffix": "jsonl",
+            "analysed": 1,
+            "copies": 0,
+            "failed": 0,
+            "limited": 0,
+            "sampledOut": 0
+          },
+          {
+            "suffix": "pdf",
+            "analysed": 1,
+            "copies": 0,
+            "failed": 0,
+            "limited": 0,
+            "sampledOut": 0
+          },
+          {
+            "suffix": "py",
+            "analysed": 2,
+            "copies": 0,
+            "failed": 0,
+            "limited": 0,
+            "sampledOut": 0
+          },
+          {
+            "suffix": "txt",
+            "analysed": 1,
+            "copies": 0,
+            "failed": 0,
+            "limited": 0,
+            "sampledOut": 0
+          },
+          {
+            "suffix": "xlsx",
+            "analysed": 1,
+            "copies": 0,
+            "failed": 0,
+            "limited": 0,
+            "sampledOut": 0
+          },
+          {
+            "suffix": "yml",
+            "analysed": 1,
+            "copies": 0,
+            "failed": 0,
+            "limited": 0,
+            "sampledOut": 0
+          }
+        ]
+      }
+    }
+  },
+  "unanswered": [],
+  "unknown": [
+    "onward"
+  ],
+  "review": [
+    "Commercial AI training rights remain unresolved or limited.",
+    "Onward sharing is restricted or unconfirmed.",
+    "Confirm privacy exclusions and review the proposed access method.",
+    "Keep customer outcomes separate until each case can be traced to a shipped change.",
+    "Check credentials and contributor details in both current files and history.",
+    "Keep unreviewed dependencies, contributions and client-owned code outside the proposed scope.",
+    "Reproducibility remains unverified.",
+    "Confirm the next delivery and check how later exports will avoid duplicate records.",
+    "State which workflow steps are present and which are missing.",
+    "Count items with a recorded result separately from those without one.",
+    "Earlier exports may be incomplete or out of date compared with the original source.",
+    "Volume figures may include duplicate copies.",
+    "List what the partial export leaves out.",
+    "Attachments may be missing after export.",
+    "Check whether exports overlap before counting them together."
+  ],
+  "basis": "Answers and record volumes are supplied by the respondent. Units and sources can overlap. No rights or transfer approval is verified."
+}

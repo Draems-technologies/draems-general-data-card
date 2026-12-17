@@ -1,0 +1,3 @@
+{
+  "orders.csv": "order_id,status,updated_at\nA,closed,2025-01-03\nB,open,2025-01-04\n"
+}

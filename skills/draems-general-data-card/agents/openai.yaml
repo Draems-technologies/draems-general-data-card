@@ -1,0 +1,4 @@
+interface:
+  display_name: "Draems General Business Data Card"
+  short_description: "Assess business exports and linked case coverage"
+  default_prompt: "Use $draems-general-data-card to prepare a local Data Card for my approved export and flag any coverage gaps before I share it."
