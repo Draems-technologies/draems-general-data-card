@@ -176,8 +176,27 @@ test('Resumable worker scanner keeps its private checkpoints separate and reruns
  assert.equal(result.card.inventory.skipped,1)
  assert.equal(result.card.inventory.inspection.evidence.cases.complete,1)
  assert.deepEqual((await readdir(result.folder)).sort(),['General Companies Data Card.pdf','profile.json','spec.json'])
- assert.equal((await stat(join(output,'private'))).mode&0o777,0o700)
- assert.equal((await stat(join(output,'private','cache.sqlite'))).mode&0o777,0o600)
+ if(process.platform==='win32'){
+  const shell=join(process.env.SystemRoot,'System32','WindowsPowerShell','v1.0','powershell.exe')
+  const aclResult=spawnSync(shell,['-NoProfile','-NonInteractive','-Command',`
+   $ErrorActionPreference = 'Stop'
+   $me = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+   $folder = $env:DRAEMS_TEST_DIRECTORY
+   $acl = Get-Acl -LiteralPath $folder
+   if (-not $acl.AreAccessRulesProtected) { throw 'Directory still inherits access' }
+   foreach ($target in @($folder, (Join-Path $folder 'cache.sqlite'), (Join-Path $folder 'run.sqlite'), $env:DRAEMS_TEST_MANIFEST)) {
+    $permissions = (Get-Acl -LiteralPath $target).Access
+    if (@($permissions).Count -ne 1) { throw 'Unexpected ACL size' }
+    $entry = @($permissions)[0]
+    if ($entry.IdentityReference.Translate([System.Security.Principal.SecurityIdentifier]).Value -ne $me -or
+        $entry.FileSystemRights -ne 'FullControl' -or $entry.AccessControlType -ne 'Allow') { throw 'Unexpected access' }
+   }
+  `],{env:{...process.env,DRAEMS_TEST_DIRECTORY:join(output,'private'),DRAEMS_TEST_MANIFEST:result.manifest},encoding:'utf8'})
+  assert.equal(aclResult.status,0,aclResult.stderr)
+ }else{
+  assert.equal((await stat(join(output,'private'))).mode&0o777,0o700)
+  assert.equal((await stat(join(output,'private','cache.sqlite'))).mode&0o777,0o600)
+ }
  assert.match(await readFile(result.manifest,'utf8'),/leads.csv/)
  assert.doesNotMatch((await readFile(join(output,'private','cache.sqlite'))).toString('latin1'),/secret123|secret456|bill4|refunded/)
  const prof=await readFile(join(result.folder,'profile.json'),'utf8')

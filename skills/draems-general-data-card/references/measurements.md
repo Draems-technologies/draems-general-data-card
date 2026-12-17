@@ -48,3 +48,7 @@ node scripts/general.mjs --source /path/to/approved-export --output /path/to/rep
 ```
 
 [Support rules](../assets/examples/Support%20rules.json) and the [synthetic example](../assets/examples/Example.zip) show the expected inputs. Check that the selected rules match the export. The same report directory can resume processing. Keep the private cache and rule mappings local. Review the resulting PDF, profile and specification before sharing.
+
+### General command on Windows
+
+Use a new report directory on a local volume with Windows access controls. The resumable General command uses Windows PowerShell to restrict the new private checkpoint folder to your account. If it cannot verify access on a subsequent run, choose a new output directory. Previously created folders keep their existing permissions.

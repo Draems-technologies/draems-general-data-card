@@ -84,12 +84,59 @@ function reusable(node){
  if(node.doc?.mail?.cut||node.doc?.mail?.broken||node.doc?.links?.overflow)return false
  return !node.children||node.children.every(reusable)
 }
+// Node's POSIX mode bits do not describe Windows file access. Create an
+// owner-only inheritable ACL before the first checkpoint. Never rewrite an
+// existing directory's permissions. Fail closed if its ACL is unsuitable.
+async function protectPrivate(path,created){
+ if(process.platform!=='win32')return chmod(path,0o700)
+ const shell=join(process.env.SystemRoot,'System32','WindowsPowerShell','v1.0','powershell.exe')
+ const program=`
+$ErrorActionPreference = 'Stop'
+$root = $env:DRAEMS_CHECKPOINT_DIR
+$user = [System.Security.Principal.WindowsIdentity]::GetCurrent().User
+$directory = Get-Item -LiteralPath $root -Force
+if ($directory.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Unexpected link' }
+if ($env:DRAEMS_NEW_CHECKPOINT -eq 'yes') {
+  $acl = [IO.Directory]::GetAccessControl($root)
+  $acl.SetAccessRuleProtection($true, $false)
+  $rule = [System.Security.AccessControl.FileSystemAccessRule]::new(
+      $user, 'FullControl', 'ObjectInherit, ContainerInherit', 'None', 'Allow')
+  $acl.SetAccessRule($rule)
+  [IO.Directory]::SetAccessControl($root, $acl)
+}
+$acl = [IO.Directory]::GetAccessControl($root)
+if (-not $acl.AreAccessRulesProtected) { throw 'Inherited private directory' }
+function Assert-CheckpointAccess($security, $isFolder) {
+  $rules = @($security.GetAccessRules($true, $true, [System.Security.Principal.SecurityIdentifier]))
+  if ($rules.Count -ne 1 -or $rules[0].IdentityReference.Value -ne $user.Value -or
+      $rules[0].AccessControlType -ne 'Allow' -or $rules[0].FileSystemRights -ne 'FullControl') {
+    throw 'Unexpected checkpoint permissions'
+  }
+  if ($isFolder -and ([int]$rules[0].InheritanceFlags -ne 3 -or [int]$rules[0].PropagationFlags -ne 0)) {
+    throw 'Missing inheritance'
+  }
+}
+Assert-CheckpointAccess $acl $true
+foreach ($name in 'run.sqlite','cache.sqlite') {
+  $file = [IO.Path]::Combine($root, $name)
+  if (Test-Path -LiteralPath $file) {
+    if ([IO.File]::GetAttributes($file) -band [IO.FileAttributes]::ReparsePoint) { throw 'Unexpected link' }
+    Assert-CheckpointAccess ([IO.File]::GetAccessControl($file)) $false
+  }
+}
+`
+ const result=spawnSync(shell,['-NoProfile','-NonInteractive','-Command',program],{
+  env:{...process.env,DRAEMS_CHECKPOINT_DIR:path,DRAEMS_NEW_CHECKPOINT:created?'yes':'no'},
+  windowsHide:true,timeout:30000,stdio:'ignore'
+ })
+ check(result.status===0,'Cannot verify private cache permissions. Choose a new local Windows report folder with access controls enabled.')
+}
 async function openPrivate(path){
  const file=await open(path,constants.O_RDWR|constants.O_CREAT|constants.O_NOFOLLOW|constants.O_NONBLOCK,0o600)
  try{
   const stat=await file.stat()
   check(stat.isFile()&&stat.nlink===1,'Choose a separate output directory.')
-  await file.chmod(0o600)
+  if(process.platform!=='win32')await file.chmod(0o600)
  }finally{await file.close()}
  return new DatabaseSync(path)
 }
@@ -119,9 +166,9 @@ export async function runGeneral({sources,output,rules:input,answers,fresh=false
  await mkdir(output,{mode:0o700,recursive:true})
  check((await lstat(output)).isDirectory()&&await realpath(output)===out,'Choose an output directory without a symbolic link.')
  const scratch=join(out,'private')
- await mkdir(scratch,{mode:0o700,recursive:true})
+ const created=await mkdir(scratch,{mode:0o700,recursive:true})
  check((await lstat(scratch)).isDirectory()&&await realpath(scratch)===scratch,'Choose an output directory without a symbolic link.')
- await chmod(scratch,0o700)
+ await protectPrivate(scratch,created)
  const lock=await openPrivate(join(scratch,'run.sqlite'))
  let db,pool,staging
  try{
