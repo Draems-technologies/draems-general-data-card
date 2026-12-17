@@ -299,7 +299,7 @@ class SpecRunTests(unittest.TestCase):
         self.assertEqual((method['hidden_entries'], method['credential_folders'], method['symlinks']), (2, 1, 1))
         self.assertEqual((method['unreadable_files'], method['time_limited_files']), (0, 0))
         self.assertEqual(method['unchecked_pdfs'], {'files': 0, 'bytes': 0, 'mailbox_attachments': {'files': 0, 'bytes': 0}})
-        self.assertEqual(self.spec['schema'], 'tgdc-format-spec/1.0')
+        self.assertEqual(self.spec['schema'], 'draems.format-spec/1.0')
         self.assertEqual(self.spec['company'], 'Synthetic Works SRL')
 
     def test_outputs_private_cache_and_sources_unchanged(self):

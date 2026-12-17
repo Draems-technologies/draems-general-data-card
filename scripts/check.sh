@@ -9,6 +9,7 @@ if [[ -z "${DRAEMS_PYTHON:-}" ]]; then
   if [[ -f .venv/Scripts/python.exe ]]; then DRAEMS_PYTHON="$PWD/.venv/Scripts/python.exe"; fi
   "$DRAEMS_PYTHON" -m pip install -r skills/draems-general-data-card/scripts/requirements.txt
 fi
+"$DRAEMS_PYTHON" -I -B inventory/check.py
 cd skills/draems-general-data-card
 DRAEMS_PYTHON=$("$DRAEMS_PYTHON" -c 'import sys; print(sys.executable,end="")')
 export DRAEMS_PYTHON PYTHONUTF8=1

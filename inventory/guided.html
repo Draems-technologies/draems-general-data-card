@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Draems · Local inventory</title>
+<style>
+*{box-sizing:border-box}body{font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#131b22;background:#fff;margin:0}
+header,main{max-width:740px;margin:auto;padding:0 24px}header{height:76px;border-bottom:1px solid #d5dadf;display:flex;align-items:center;justify-content:space-between}b.brand{font-size:17px;letter-spacing:.13em}
+small,.counter{font:12px/1.6 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.06em;color:#53616e}
+main{padding-block:42px 80px}h1{font-weight:550;letter-spacing:-.04em;font-size:30px;margin:6px 0 12px}p{color:#4d5b68;margin:4px 0 18px;max-width:640px}button,input,textarea,select{font:inherit;color:inherit;background:white}
+button,input,textarea,select{padding:10px 12px;border:1px solid #b7c1cb;border-radius:4px}
+button{cursor:pointer;white-space:nowrap}button:hover{background:#eef1f4}button.primary{padding-inline:22px;background:#17212b;border-color:#17212b;color:white}button.primary:hover{background:#344452}button:disabled{opacity:.55;cursor:default}
+textarea{resize:vertical;min-height:72px}input:not([type=checkbox]),textarea,select{width:100%;min-width:0}input[type=checkbox]{flex-shrink:0;width:17px;height:17px;accent-color:#17212b;margin:3px 4px 0 0}
+label{margin:18px 0 6px;display:block;font-weight:550}label.consent{display:flex;gap:8px;font-weight:400}.pair,.actions{display:flex;gap:8px}.pair{align-items:center}.actions{justify-content:space-between;margin-top:26px;padding-top:18px;border-top:1px solid #d1d9df}
+details{margin-top:20px}summary{cursor:pointer}#error{border-left:2px solid #74352e;color:#702a24;padding-left:14px;margin:16px 0}#error:empty{display:none}
+[hidden]{display:none!important}.readout{border-block:1px solid #cbd4dc;margin:28px 0;padding:16px 0;font:14px/1.7 ui-monospace,monospace;overflow-wrap:anywhere}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #346081;outline-offset:3px}
+</style></head>
+<body><header><b class="brand">DRAEMS</b><small>Local inventory</small></header>
+<main><div id="body" aria-live="polite">Opening the approved plan…</div><div id="error" role="alert"></div></main>
+<script>
+'use strict'
+const $=q=>document.querySelector(q), body=$('#body'), problem=$('#error')
+let token=location.hash.slice(1)
+try{if(token)sessionStorage.setItem('window',token);else token=sessionStorage.getItem('window')||''}catch{}
+history.replaceState(null,'',location.pathname)
+const post=async(path,data={})=>{
+ const r=await fetch('/'+path,{method:'POST',headers:{'X-Draems':token,'Content-Type':'application/json'},body:JSON.stringify(data),credentials:'omit'})
+ if(!r.ok)throw Error('Use the current private link in the scanner window.')
+ return r.json()
+}
+const labels={B01:'Email',B02:'Chat',B03:'Meetings and calls',B04:'Files and cloud drives',B05:'Knowledge base',B06:'Customer management',B07:'Project management',B08:'Support and tickets',B09:'Finance and ERP',B10:'HR and payroll',B11:'Marketing',B12:'Websites and commerce',B13:'Analytics',B14:'Version control',B15:'Databases and internal apps',S01:'Specialist software',S02:'Former systems',S03:'Backups and offline media',S04:'Staff devices',S05:'External custodians',S06:'Other archives'}
+const el=(tag,text='',cls='')=>{const e=document.createElement(tag);e.className=cls;e.textContent=text;return e}
+const add=(...nodes)=>body.append(...nodes)
+const button=(text,action,cls='')=>{const b=el('button',text,cls);b.type='button';b.onclick=action;return b}
+let plan,questions,answers,out='',page=0,polling,reference={},lookup=false
+const title=key=>key+'  ·  '+(reference[key]?.name||labels[key.split('-')[0]])
+function compare(key,row){
+ const t=reference[key]
+ if(!t)return ''
+ const delta=(v,n,b)=>Math.abs(v-n)>(b==='estimate'?Math.abs(n)*.05:0)
+ const mismatch=[]
+ if(t.files!=null&&delta(row.files,t.files,t.fileBasis))mismatch.push(t.files.toLocaleString('en-US')+' declared files')
+ if(t.bytes!=null&&delta(row.bytes,t.bytes,t.totalBasis))mismatch.push(t.bytes.toLocaleString('en-US')+' declared bytes')
+ return mismatch.length?'Check this folder against '+mismatch.join(' and ')+'.':''
+}
+function loadReference(form){
+ const details=el('details'),input=el('input')
+ details.append(el('summary',Object.keys(reference).length?'Source names loaded on this device':'Show my source names and compare expected amounts'),el('p','Optional. Choose the local draft saved in the questionnaire. Only this window reads it.'))
+ input.type='file';input.accept='.json'
+ input.onchange=async()=>{
+  try{
+   const file=input.files[0];if(!file||file.size>2e6)throw Error()
+   const d=JSON.parse(await file.text())
+   if(d.schema!=='draems.questionnaire/2'||d.id!==plan.archive||d.run?.id!==plan.request||d.edition!==plan.edition)throw Error()
+   const obj={}
+   for(const [id] of plan.roots){
+    const t=d.tools.find(t=>t.id===id)
+    if(!t||typeof t.name!=='string')throw Error()
+    const units={bytes:1,KB:1e3,MB:1e6,GB:1e9,TB:1e12,KiB:1024,MiB:1048576,GiB:1073741824,TiB:1099511627776}
+    obj[id]={name:t.name.slice(0,120),files:t.unit==='files'&&t.countBasis!=='unknown'?Number(t.count.replaceAll(',','')):null,fileBasis:t.countBasis,
+             bytes:t.sizeBasis!=='unknown'?Math.round(Number(t.size.replaceAll(',',''))*units[t.sizeUnit]):null,totalBasis:t.sizeBasis}
+   }
+   reference=obj;screen()
+  }catch{msg('Choose the draft saved after generating this scan prompt.')}
+ }
+ details.append(input);form.append(details)
+}
+const msg=e=>{problem.textContent=e.message||String(e);problem.scrollIntoView({block:'nearest'})}
+function folder(form,name,value,onchange){
+ const wrap=el('div','','pair'),p=el('input')
+ const label=el('label',name)
+ p.id='folder';label.htmlFor=p.id;p.value=value;p.required=true;p.autocomplete='off';p.placeholder='Choose or paste an absolute folder path';p.oninput=()=>onchange(p.value)
+ const pick=button('Choose…',async()=>{
+  pick.disabled=true;problem.textContent=''
+  try{
+   const {path}=await post('pick')
+   if(path){p.value=path;onchange(path)}else if(path===null)msg('Paste the full local folder path in the box.')
+  }catch(e){msg(e)}finally{pick.disabled=false}
+ })
+ wrap.append(p,pick);form.append(label,wrap)
+}
+function screen(){
+ body.replaceChildren();problem.textContent='';window.scrollTo(0,0)
+ const length=plan.roots.length
+ const form=el('form');form.autocomplete='off'
+ const actions=el('div','','actions')
+ const final=page===length+1
+ const next=el('button',final?'Run inventory':'Continue','primary')
+ actions.append(page?button('Back',()=>{page--;screen()}):el('span'),next)
+ add(el('div',({lab:'Bio',gaming:'Gaming',general:'General',cad:'CAD'})[plan.edition]+'   /   '+(page+1)+' of '+(length+2),'counter'))
+ if(!page){
+  add(el('h1','Review access'),el('p','Select only folders you have permission to read. The reader works on this computer. The report stays here until you choose to share it.'))
+  add(el('div',plan.roots.map(([key,mode])=>title(key)+'  ·  '+(mode==='part'?'Selection':'Full eligible source')).join('\n'),'readout'))
+  loadReference(form)
+  $('.readout').style.whiteSpace='pre-line'
+  const gates={authorized:'I am authorised to scan these folders.',excludedRegulated:'I have excluded protected health information and regulated payment card data.',readApproved:'I permit local reading, file checksums and temporary archive extraction. The inventory includes sizes, dates, folder structure and file IDs.',deidentified:'I confirm the selected Bio material is de-identified and approved.'}
+  for(const [k,text] of Object.entries(gates))if(k in answers){
+   const label=el('label','','consent'),c=el('input');c.type='checkbox';c.checked=answers[k];c.required=true;c.onchange=()=>answers[k]=c.checked
+   label.append(c,el('span',text));form.append(label)
+  }
+  const label=el('label','Do these folders include any mailbox exports missing from your questionnaire?'),field=el('select')
+  label.htmlFor='mail-review';field.id=label.htmlFor;field.required=true
+  for(const [v,t] of [['','Choose an answer'],['no','No, all mail sources are accounted for'],['yes','Yes, I need to update the email section']])field.add(new Option(t,v))
+  field.onchange=()=>{
+   next.disabled=field.value==='yes'
+   problem.textContent=next.disabled?'Return to Email in the questionnaire, map the mailbox provider to a folder, then copy the new scan prompt.':''
+  }
+  form.append(label,field)
+  const opt=el('label','','consent'),toggle=el('input')
+  toggle.type='checkbox';toggle.checked=lookup;toggle.onchange=()=>lookup=toggle.checked
+  opt.append(toggle,el('span','Optional. Keep a file ID lookup in local memory for 15 minutes after the scan. Relative paths stay out of the reports.'))
+  form.append(opt)
+ }else if(!final){
+  const [key]=plan.roots[page-1],source=answers.sources[key]
+  add(el('h1',title(key)),el('p','Use the matching folder in your questionnaire. Keep answers general and omit personal details, addresses, paths and credentials.'))
+  const nested=plan.included.filter(x=>x[1]===key).map(x=>x[0]+' '+labels[x[0].split('-')[0]])
+  if(nested.length)add(el('p','This scan also covers '+nested.join(', ')+'.'))
+  folder(form,'Local folder',source.path,v=>source.path=v)
+  for(const [k,text] of Object.entries(questions.per_system[key])){
+   const label=el('label',text),field=el(k==='extent'?'select':'textarea')
+   if(k==='extent')for(const [v,t] of [['','Choose coverage'],['full','Full eligible source'],['part','A selection']])field.add(new Option(t,v))
+   else{field.maxLength=720;field.rows=2}
+   field.id=k;field.required=true;label.htmlFor=k;field.value=source[k];field.oninput=()=>source[k]=field.value.replace(/\s+/g,' ').trim()
+   form.append(label,field)
+  }
+ }else{
+  add(el('h1','Save the return ZIP'),el('p','Choose a folder outside the selected sources. The report includes a PDF, an Excel inventory and three measurement files for each source, plus your technical answers and a receipt.'))
+  folder(form,'Save to',out,v=>out=v)
+  add(el('p','Keep this window open during the scan. You can cancel before the ZIP is saved.'))
+ }
+ form.append(actions);add(form)
+ form.onsubmit=async e=>{
+  e.preventDefault()
+  if(!final){page++;screen();return}
+  next.disabled=true;problem.textContent=''
+  try{const state=await post('start',{out,answers,lookup});showStatus(state)}catch(e){msg(e);next.disabled=false}
+ }
+}
+function showStatus(s){
+ clearTimeout(polling)
+ if(s.state==='waiting'){
+  screen()
+  if(s.error){
+   const hit=plan.roots.findIndex(([id])=>s.error.includes(id+'.'))
+   if(hit>=0){page=hit+1;screen()}
+   msg(s.error)
+  }
+  return
+ }
+ if(s.state==='ready'){
+  try{sessionStorage.removeItem('window')}catch{}
+  body.replaceChildren()
+  add(el('small','Inventory complete'),el('h1','Return to the questionnaire'),el('p','In Import, choose the ZIP saved in your output folder. Keep the ZIP together.'),el('div',s.name,'readout'),el('p','Review the measurements and any gaps before sharing. You can close this window.'))
+  if(s.lookup){
+   const select=el('select'),id=el('input'),result=el('div','','readout'),form=el('form')
+   form.autocomplete='off'
+   for(const [key] of plan.roots)select.add(new Option(title(key),key))
+   id.placeholder='File ID, for example F000001';id.pattern='[Ff]?[0-9]{1,10}';id.required=true
+   select.setAttribute('aria-label','Source');id.setAttribute('aria-label','File ID')
+   form.append(select,id,el('button','Look up file'))
+   form.className='pair'
+   form.onsubmit=async e=>{
+    e.preventDefault()
+    try{const r=await post('lookup',{key:select.value,row:Number(id.value.replace(/^[Ff]/,''))})
+     result.textContent=r.name||'No matching file, or name protected.'
+    }catch{result.textContent='The local lookup has expired.'}
+   }
+   add(el('h1','Local lookup'),el('p','Use a source code and file ID from All Files. This temporary lookup expires in 15 minutes.'),form,result,button('Clear lookup',()=>{post('close').catch(()=>{});body.replaceChildren(el('p','Lookup closed. You can close this window.'))}))
+  }else post('close').catch(()=>{})
+  return
+ }
+ if(s.state==='review'){
+  body.replaceChildren()
+  add(el('small','Confirm the source map'),el('h1','Check the folders and totals'),el('p','Match each source with your questionnaire. Years refer to file modification dates. Review flagged coverage in the report.'))
+  for(const [key,row] of Object.entries(s.measurements)){
+   const box=el('div','','readout')
+   box.append(el('b',title(key)),el('div',answers.sources[key].path),el('div',[row.files.toLocaleString('en-US')+' files',row.bytes.toLocaleString('en-US')+' bytes',row.from?row.from+'–'+row.to:'No dates',row.gaps?'Check coverage':''].filter(Boolean).join('   /   ')))
+   const warning=compare(key,row);if(warning)box.append(el('strong',warning))
+   add(box)
+  }
+  const actions=el('div','','actions')
+  const act=async op=>{try{showStatus(await post(op))}catch(e){msg(e)}}
+  actions.append(button('Discard and reselect',()=>act('cancel')),button('Confirm and save ZIP',()=>act('confirm'),'primary'))
+  add(actions);return
+ }
+ if(!$('#progress')){
+  body.replaceChildren()
+  const bar=el('div','Starting…','readout');bar.id='progress'
+  add(el('small','Reading approved folders'),el('h1','Measuring your archive'),bar,el('p','Keep the source connected. Large scans can take time.'),button('Cancel scan',async e=>{e.target.disabled=true;await post('cancel').catch(msg)}))
+ }
+ const p=s.progress
+ if(p)$('#progress').textContent=[p.source,({listing:'Listing',reading:'Reading',verifying:'Rechecking',workbook:'Writing inventory',rendering:'Preparing PDF',ready:'Checking reports'})[p.phase],p.files!=null?p.files.toLocaleString('en-US')+' files':'',p.done!=null?p.done.toLocaleString('en-US')+' processed':''].filter(Boolean).join('   /   ')
+ polling=setTimeout(async()=>{try{showStatus(await post('status'))}catch{msg('The local scanner disconnected. Check its window and output folder before trying again.')}},900)
+}
+post('plan').then(async data=>{({plan,questions}=data);answers=questions.declaration_format;showStatus(await post('status'))}).catch(()=>{body.replaceChildren();msg('Use the current private link from the scanner. This window expires after use.')})
+</script></body></html>

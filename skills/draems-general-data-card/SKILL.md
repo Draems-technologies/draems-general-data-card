@@ -5,7 +5,7 @@ license: Apache-2.0 for the adapted scanner. See NOTICE.txt for component terms.
 metadata:
   compatibility: Python 3.11 or later with the dependencies in scripts/requirements.txt. A browser can open the offline reader. Node.js 24 supports the optional industry tools.
   author: Draems
-  version: "1.1.1"
+  version: "2.0.0"
   homepage: https://draems.io
 ---
 

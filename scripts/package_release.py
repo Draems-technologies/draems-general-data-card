@@ -2,6 +2,7 @@
 from pathlib import Path, PurePosixPath
 from hashlib import sha256
 import sys
+import subprocess
 import tarfile
 import zipfile
 
@@ -41,6 +42,14 @@ with zipfile.ZipFile(kit, 'w') as dst:
 with zipfile.ZipFile(kit) as dst:
     if set(dst.namelist()) != files.keys() or any(dst.read(f) != data for f, data in files.items()):
         raise SystemExit('Release archive differs from the committed files')
-sums = ''.join(f'{sha256(f.read_bytes()).hexdigest()}  {f.name}\n' for f in (archive, kit))
+repository = archive.with_name(name.removesuffix('-data-card') + '-inventory.zip')
+subprocess.run(['git', 'archive', '--format=zip', '-9', '--prefix=' + name + '/', '-o', str(repository), 'HEAD'], check=True)
+with zipfile.ZipFile(repository) as z:
+    expected_files = {name + '/' + f for f in subprocess.check_output(['git', 'ls-tree', '-r', '--name-only', 'HEAD']).decode().splitlines()}
+    if z.testzip() or {f.filename for f in z.infolist() if not f.is_dir()} != expected_files:
+        raise SystemExit('Repository ZIP differs from the committed file list')
+    if name + '/inventory/start.py' not in z.namelist():
+        raise SystemExit('Missing setup script')
+sums = ''.join(f'{sha256(f.read_bytes()).hexdigest()}  {f.name}\n' for f in (archive, kit, repository))
 archive.with_name('SHA256SUMS').write_bytes(sums.encode('ascii'))
 print(sums, end='')

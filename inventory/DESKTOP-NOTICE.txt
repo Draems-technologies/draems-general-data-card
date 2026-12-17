@@ -1,0 +1,9 @@
+Draems Inventory desktop preview
+
+This application uses the Python scanner, format specification and PDF renderer from Draems General 1.1.1, adapted from The General Data Company Data Card 1.6.0 under the Apache License 2.0. See the accompanying NOTICE.txt and LICENSE.txt. No affiliation or endorsement is implied.
+
+Modifications include a second directory listing, protected and offline file exclusions from content reads, per-format measurement hooks, packaged resource paths, local progress events, an Excel inventory, temporary database handling, offline guards, a limited set of exports and a table-only PDF. The JSON discriminator is draems.format-spec/1.0. The source schema and reference reader use tgdc-format-spec/1.0. The desktop app does not include private cache resume or visual sampling.
+
+The profile keeps the nine TGDC Data Card 1.6.0 questions with Draems as the named recipient. The folder picker asks the operator to confirm scope and eligibility. Review the report before sharing. Names are replaced by IDs but the combination of dates, sizes and folder structure can identify a project.
+
+Original public code is available at https://github.com/The-General-Data-Company/tgdc-skills/tree/83d814c441b9a656820b5a9eb06a04c769fae01f/skills/tgdc-data-card. See the fonts folder for font licenses.

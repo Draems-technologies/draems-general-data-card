@@ -1,0 +1,8 @@
+Draems General business Data Card 1.1.1
+
+The Python scanner, reference files, synthetic report examples, tests and agent procedure are adapted from The General Data Company (TGDC) Data Card 1.6.0.
+Source: https://github.com/The-General-Data-Company/tgdc-skills/releases/tag/tgdc-data-card-v1.6.0
+Original release SHA-256: d84ddbc1d3f8d74038cfb51ca5e5c4ff9cf298ecaca845a7c69acab6348f4644
+
+These components retain the Apache License 2.0 in LICENSE.txt. Draems changed the report identity, contact and provider prompts, skill packaging, edition summary and related tests. The original logo is excluded. No affiliation or endorsement is implied. New specifications use the Draems schema. The inventory reader includes a separate handoff, equipment checks, cross-source comparison and workbook writer.
+The offline app and industry tools include third-party components described in scripts/NOTICE.txt and index.html. Each font family has its own license under assets/fonts or assets/brand. Draems branding and separate proprietary components are not relicensed by this notice.

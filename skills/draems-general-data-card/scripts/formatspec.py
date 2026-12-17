@@ -32,7 +32,7 @@ from profiler import (checked_path, open_nofollow, output_directory, prepare_roo
 from spec_taxonomy import (ARCHIVE_EXTENSIONS, FORMATS_SINCE_1_6_0, IMAGE_SHEET_EXTENSIONS, KEYNOTE_SIGNATURE, is_short_label,
                            is_sensitive_path, raw_extension)
 
-SCHEMA = 'tgdc-format-spec/1.0'
+SCHEMA = 'draems.format-spec/1.0'
 ENGINE = 7
 CACHE_NAME = 'spec-cache.private.sqlite'
 LOCK_NAME = 'spec-run.lock'

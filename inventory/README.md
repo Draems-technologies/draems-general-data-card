@@ -1,0 +1,51 @@
+# Draems Inventory
+
+Use the scan prompt issued by your Draems questionnaire. Choose the same collection in the questionnaire and in the scanner. No GitHub account is required for public downloads.
+
+## On the computer with the files
+
+1. Let your local assistant download the exact release and compare its SHA-256 with the value in your prompt. Stop on any mismatch.
+2. Open the guided setup. Check that the source codes match your questionnaire. To see the names and declared amounts, open your saved questionnaire draft in the setup window. That draft is read in the browser.
+3. Confirm permission. Exclude protected health information and regulated payment card data before scanning. For Bio, use only approved, de-identified material. If a mailbox is missing, update Email in the questionnaire and get a new prompt.
+4. Choose one disjoint local directory per listed source. Use additional source rows for separate folders. Map an export already under another folder as included. Explain what you exported, what was left out and which mailbox roles are represented. Choose a separate folder for the result.
+5. Check every source against its file count, byte count and dates. Correct a swapped folder before saving. Keep the return ZIP intact. Open Import in the original questionnaire to review it.
+
+For private spot checks, opt into the temporary file lookup before selecting folders. After scanning, use the source code and file ID in the local window. The relative path is held in memory and omitted from reports. Clear the lookup when finished. It expires after 15 minutes. Protected filenames remain unavailable.
+
+## Manual setup
+
+Use the complete repository ZIP for your edition. Verify its digest before extracting it into a new folder. From that folder, replace REQUEST with the request string in the Draems prompt. Do not copy any paths or answers into a chat.
+
+```sh
+python3.12 -I -B inventory/start.py --request REQUEST
+```
+
+On Windows use `py -3.12` in place of `python3.12`. Setup uses standard CPython 3.12 with pip and venv, a disposable environment and hash-checked binary wheels from PyPI. It needs network access during setup. The temporary server then listens only on this computer. Your browser may have its own history, extensions or sync policy. Keep the one-time address private. Use `--no-browser` only in a private local terminal. Keep the terminal and local browser window open until the report is saved.
+
+For a managed offline environment, prepare a virtual environment using `inventory/requirements.lock` and approved matching wheels. Use `python -I -B inventory/scanner.py --request REQUEST --start` in that environment. To inspect the technical questions without accessing data, use `--questions` in place of `--start`. For a manually reviewed response file, fill in the declaration format locally. Each confirmation starts false. After approval, pass `--answers FILE --output NEW_ZIP` to the scanner. Use a new absolute output path outside the inputs. Do not store answer files in the scanned directories or in a checkout.
+
+## What the ZIP contains
+
+| Item | Purpose |
+| --- | --- |
+| `manifest.json` | Request identity, scan time, combined checks and SHA-256 for each part |
+| `answers.json` | Technical answers with local selection paths omitted |
+| `Draems Data Card.pdf` | Measured totals, breakdowns, reader limits and reconciliation |
+| `Inventory.xlsx` | File IDs, design rows, folders, modification years, formats and checks |
+| `spec.json` | Detailed measurement specification |
+| `profile.json` | Sampled extraction profile and context questions |
+| `Format overview.json` | Counts by category and format, with access and comparison evidence |
+
+The five reports are grouped by source code. Each code has its own file IDs. Use both columns when matching rows. The receipt detects missing or altered parts. It is not a digital signature or proof of ownership.
+
+## Limits
+
+The scanner reads file data for checksums and supported measurements. It may temporarily expand archives and use a local temporary database. It excludes links and protected folders, and reports access problems and unchecked files it can observe. Keep temporary storage local and allow sufficient disk space. A system or cloud client may independently hydrate files, sync data or record access. Folder scans cannot count content held only in online applications or accounts you did not export.
+
+The second listing checks for observed changes. Silent omissions remain possible. A missing checksum is never evidence that two files differ. On-disk counts exclude expanded archive members. Distinct content totals exclude unchecked files. Modifications are not business dates. Amounts in the source system may use different units, deduplication, versions or compression.
+
+The reader does not send reports to Draems. The inventory can still reveal sensitive patterns through dates, volume, folder structure or text you entered. Inspect the results and confirm permission before sharing. Leave source material and your local draft outside any public repository.
+
+## Verification
+
+Run `python -I -B inventory/check.py` with the scanner dependencies installed. This test generates its own data and checks unanswered permissions, nested selections, mailbox handling, unknown formats, archive members, repeated content, output integrity and overwrite prevention.

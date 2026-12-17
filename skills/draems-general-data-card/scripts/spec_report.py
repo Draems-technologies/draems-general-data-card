@@ -16,7 +16,7 @@ from xml.sax.saxutils import escape
 import report as card
 import spec_taxonomy as T
 
-SCHEMA = 'tgdc-format-spec/1.0'
+SCHEMA = 'draems.format-spec/1.0'
 ORANGE = colors.HexColor('#EC9A3C')
 TRACK = colors.HexColor('#242424')
 WIDTH = card.WIDTH - 12      # inner width of the page frame, so that tables line up with the headings

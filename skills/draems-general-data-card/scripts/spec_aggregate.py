@@ -14,7 +14,7 @@ from spec_content import message_key
 from spec_taxonomy import (A4_LIKE, ARCHIVE_EXTENSIONS, CREDENTIALS, EXAMINED_CATEGORIES, SCRIPT_LOG_EXTENSIONS, TEXT_EXTRACTABLE,
                            extension_label, fold, label_of_extension, matches_any, raw_extension)
 
-SCHEMA = 'tgdc-format-spec/1.0'
+SCHEMA = 'draems.format-spec/1.0'
 TOP_FORMATS = 35
 MAIN_FORMATS = 6
 OVERLAP = 0.95

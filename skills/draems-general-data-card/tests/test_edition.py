@@ -36,7 +36,7 @@ class EditionTests(unittest.TestCase):
             subprocess.run(cmd, check=True, capture_output=True, timeout=180)
             data = json.loads((output / 'spec.json').read_text(encoding='utf-8'))
             profile = json.loads((output / 'profile.json').read_text(encoding='utf-8'))
-            self.assertEqual(data['schema'], 'tgdc-format-spec/1.0')
+            self.assertEqual(data['schema'], 'draems.format-spec/1.0')
             self.assertEqual(data['totals']['held_files'], len(source))
             self.assertEqual(data['totals']['files'], len(source) + 1)
             self.assertEqual(profile['inventory']['bytes'], data['totals']['held_bytes'])

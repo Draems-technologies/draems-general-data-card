@@ -41,7 +41,7 @@ class CliTests(unittest.TestCase):
         self.assertEqual(run.returncode, 0, run.stderr)
         self.assertIn('Specification written to', run.stdout)
         spec = json.loads((self.out / 'spec.json').read_text())
-        self.assertEqual(spec['schema'], 'tgdc-format-spec/1.0')
+        self.assertEqual(spec['schema'], 'draems.format-spec/1.0')
         self.assertRegex(run.stderr, r'\[spec\] \d+ of \d+ files, [\d.]+ of [\d.]+ GB read, elapsed \d+:\d\d:\d\d')
         for token in F.PRIVATE_TOKENS:
             self.assertNotIn(token.lower(), (run.stdout + run.stderr).lower(), token)
