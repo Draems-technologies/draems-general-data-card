@@ -1,0 +1,32 @@
+name: Released Data Card
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Check the published downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          gh release download ${TAG:+"$TAG"} --repo "$GITHUB_REPOSITORY" --pattern 'SHA256SUMS' --pattern '*.zip' --pattern '*.tar.gz'
+          sha256sum --check SHA256SUMS
+          tar -xzf draems-general-data-card-v*.tar.gz
+          python -m zipfile -e draems-general.zip website
+          cmp website/index.html draems-general-data-card/assets/index.html
+          diff -r website/tests draems-general-data-card/tests
+          diff -r website/references/formats.json draems-general-data-card/references/formats.json
+          cmp website/scripts/datacard.py draems-general-data-card/scripts/datacard.py
+      - name: Run the synthetic partner flow from the published ZIP
+        run: python website/tests/smoke_partner_flow.py "$RUNNER_TEMP/partner-flow"

@@ -15,6 +15,4 @@ Choose Support cases, Orders and fulfilment, Sales opportunities or Custom workf
 
 ## Use a saved specification
 
-In [Draems](https://draems.io/login), open the appropriate deal and choose **Archive**. Select **General business**, then **Create a Data Card**. Open your measured specification, check the totals and confirm the answers you wish to save. Keep raw exports, local caches and file listings private.
-
-For command-line use and a synthetic example, see the [measurement guide](../skills/draems-general-data-card/references/measurements.md).
+For a local PDF and a resumable scan, follow the [scanner guide](../skills/draems-general-data-card/references/measurements.md). Open the resulting `spec.json` in this edition. The reader imports counts and asks you to review scope and permissions. Review all outputs, including aggregate figures, before sharing. Keep private caches, raw answers and manifests on your machine.

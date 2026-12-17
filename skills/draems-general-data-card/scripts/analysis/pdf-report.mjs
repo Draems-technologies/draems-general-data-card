@@ -47,14 +47,14 @@ export async function makeReport(card,profile,labels,groups,title='General compa
   right.forEach((v,i)=>put(v,315,y-12*i,9.5,bold))
   y-=h;line(y+12)
  }
- const inv=card.inventory,r=inv?.inspection,e=r?.evidence,c=e?.cases,imported=inv?.cadReport
+ const inv=card.inventory,r=inv?.inspection,e=r?.evidence,c=e?.cases,imported=inv?.cadReport??inv?.scanner
  const m=r?.metrics??{},game=card.profile==='gaming',software=card.profile==='software'
  part='01    /    DATA CARD';next()
  put(card.example?'Synthetic company example':title,44,y-12,30,serif);y-=39
  paragraph([card.answers.sector,card.answers.orgRecordMix,card.answers.scope||inv?.scope,inv?.source].filter(Boolean).join('   /   ')||'Self-reported collection')
  const third=software&&m.distinctRequests?['Matched changes',fmt(m.matchedChains||0)+' of '+fmt(m.distinctRequests)]:
   c?[game?'Complete sessions':'Complete cases',c.cases&&!c.overflow?fmt(c.complete)+' of '+fmt(c.cases):c.overflow?'Withheld':'No matches']:
-  imported?['DWG and DXF',imported.drawings]:card.profile==='cad'&&m.projects?['Project folders',m.projects]:
+  imported&&card.profile==='cad'?['DWG and DXF',imported.drawings]:card.profile==='cad'&&m.projects?['Project folders',m.projects]:
   ['Formats',inv?.formats?.length]
  const cells=[['Files on disk',inv?.files],r||imported?['Distinct incl. members',r?.digest?.unique??imported?.unique]:['Bytes on disk',inv?.bytes],third]
  page.drawRectangle({x:44,y:y-58,width:507,height:66,color:pale})
@@ -62,12 +62,16 @@ export async function makeReport(card,profile,labels,groups,title='General compa
  y-=80
  paragraph('File counts describe the selected material. Distinct content counts include successfully read archive members. Confirm permissions separately before sharing.')
  if(imported){
-  section('Engineering report')
+  section(inv.scanner?'Draems scanner':'Engineering report')
   row('Archive members / bytes',fmt(imported.members)+' / '+fmt(imported.memberBytes))
   row('Hashed / files including members',fmt(imported.hashed)+' / '+fmt(imported.files))
   row('Opened / partly read archives',fmt(imported.opened)+' / '+fmt(imported.partial))
   row('Unextracted members',imported.omitted)
-  paragraph('The original dedicated CAD measure counts DWG and DXF occurrences. The full format register is in the original engineering report.')
+  if(inv.scanner){
+   row('Unopened archives',imported.unopened)
+   row('Unreadable / time-limited files',fmt(imported.unreadable)+' / '+fmt(imported.limited))
+  }
+  if(card.profile==='cad')paragraph('The original dedicated CAD measure counts DWG and DXF occurrences. The full format register is in the original engineering report.')
  }
  if(c){
   section(card.profile==='gaming'?'Game session coverage':'Business case coverage')

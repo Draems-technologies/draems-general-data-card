@@ -1,0 +1,70 @@
+name: Data Card checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      all_versions:
+        description: Test every supported Python version on all three platforms
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: ${{ matrix.os }} / Python ${{ matrix.python }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+        python: ${{ fromJSON(inputs.all_versions && '["3.11","3.12","3.13","3.14","3.15"]' || '["3.12"]') }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    env:
+      PYTHON: python
+      DRAEMS_PYTHON: python
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Install archive tools
+        run: |
+          case "$RUNNER_OS" in
+            Linux) sudo apt-get update -q && (sudo apt-get install -y -q 7zip || sudo apt-get install -y -q p7zip-full) && sudo apt-get install -y -q libarchive-tools ;;
+            macOS) command -v 7zz || HOMEBREW_NO_AUTO_UPDATE=1 brew install sevenzip ;;
+            Windows) test -f "/c/Program Files/7-Zip/7z.exe" && echo 'C:\Program Files\7-Zip' >> "$GITHUB_PATH" ;;
+          esac
+      - name: Install the pinned scanner dependencies
+        run: python -m pip install -r skills/draems-general-data-card/scripts/requirements.txt
+      - name: Check the repository, rebuild the reader and run both test suites
+        run: ./scripts/check.sh
+      - name: Verify the two packages from this commit
+        run: |
+          ./scripts/build_release.sh
+          cd dist
+          shasum -a 256 -c SHA256SUMS || sha256sum -c SHA256SUMS
+          mkdir unpacked
+          tar -xzf draems-general-data-card-v*.tar.gz -C unpacked
+          python -m zipfile -t draems-general.zip
+      - name: Run the synthetic partner flow from the extracted skill
+        env:
+          PYTHONUTF8: '0'
+        run: python dist/unpacked/draems-general-data-card/tests/smoke_partner_flow.py "$RUNNER_TEMP/partner-flow"

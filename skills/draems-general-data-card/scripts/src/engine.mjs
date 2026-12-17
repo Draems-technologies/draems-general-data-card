@@ -79,8 +79,52 @@ export function localInventory(profile,source=scanSources[0]){
   }
  }
 }
+// Scanner imports are rebuilt from numeric totals and the matching edition's
+// format register. Never transport raw answers, source names or arbitrary keys.
+const scannerSource='Draems scanner'
+const scannerKeys=['files','bytes','members','memberBytes','hashed','unique','unreadable','limited','opened','partial','unopened','omitted']
+function scannerTotals(profile,raw,files,bytes){
+ const summary={}
+ check(raw?.profile===profile.id,'The report belongs to a different edition.')
+ for(const key of profile.id==='cad'?[...scannerKeys,'drawings','mailDrawings']:scannerKeys){
+  check(integer(raw[key]),'Invalid numeric report field.')
+  summary[key]=raw[key]
+ }
+ const t=summary
+ check(t.files===files+t.members&&t.bytes===bytes+t.memberBytes&&
+       t.hashed<=t.files&&t.unique<=t.hashed&&(!t.hashed||t.unique>0)&&
+       (!t.memberBytes||t.members>0)&&(profile.id!=='cad'||(t.mailDrawings<=t.drawings&&t.drawings-t.mailDrawings<=t.files))&&
+       t.partial<=t.opened&&t.unreadable<=files&&t.limited<=files,
+       'The scan totals do not reconcile.')
+ return {profile:profile.id,...summary}
+}
+function importScan(profile,raw){
+ const x=raw.draems,t=raw.totals,m=raw.methodology,a=m?.archives
+ check(x?.schema==='draems.archive/1.0'&&x.profile===profile.id,
+       'Open the scanner report in the matching Draems edition.')
+ check(m?.hash==='sha256'&&a&&t&&raw.parts&&a.not_opened&&typeof a.not_opened==='object'&&!Array.isArray(a.not_opened),
+       'Choose a complete scanner specification.')
+ const sum=list=>list.reduce((v,n)=>{check(integer(n)&&integer(v+n));return v+n},0)
+ const skipped=sum([m.hidden_entries,m.credential_folders,m.symlinks,m.special_files,m.unreadable_folders])
+ const members=raw.parts.archive_contents
+ const scanner={profile:x.profile,files:t.files,bytes:t.bytes,members:members?.files??0,memberBytes:members?.bytes??0,
+  hashed:t.hashed_files,unique:t.unique_contents,unreadable:m.unreadable_files,limited:m.time_limited_files,
+  opened:a.opened,partial:a.partly_readable,unopened:sum(Object.values(a.not_opened)),omitted:a.members_not_extracted,
+  drawings:Object.hasOwn(raw,'cad')?raw.cad?.total:0,mailDrawings:Object.hasOwn(raw,'cad')?raw.cad?.mail:0}
+ const result=readInventory(profile,{source:scannerSource,scope:'Selected files only',skipped,
+   asOf:x.asOf,formats:x.formats,years:x.years,scanner})
+ check(result.files===t.held_files&&result.bytes===t.held_bytes,'The on-disk summary disagrees with the scan.')
+ return result
+}
+export function scannerFacts(t){
+ return [['Files including archive members',t.files],['Archive members',t.members],['Bytes inside archives',t.memberBytes],
+  ['Hashed, including members',t.hashed],['Distinct file contents',t.unique],['Exact copies',t.hashed-t.unique],
+  ['Unreadable files',t.unreadable],['Time-limited files',t.limited],['Opened archives',t.opened],
+  ['Partly read archives',t.partial],['Unopened archives',t.unopened],['Unextracted members',t.omitted],
+  ...(t.profile==='cad'?[['DWG and DXF occurrences',t.drawings],['Of which in email',t.mailDrawings]]:[])].map(([label,v])=>[label,v.toLocaleString('en-US')])
+}
 export function readInventory(profile,raw){
- check(raw&&(scanSources.includes(raw.source)||profile.reportSource&&raw.source===profile.reportSource)&&fileScopes.includes(raw.scope)&&integer(raw.skipped),'Check the inventory method, coverage and skipped count.')
+ check(raw&&(scanSources.includes(raw.source)||raw.source===scannerSource||profile.reportSource&&raw.source===profile.reportSource)&&fileScopes.includes(raw.scope)&&integer(raw.skipped),'Check the inventory method, coverage and skipped count.')
  check(typeof raw.asOf==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(raw.asOf)&&Number.isFinite(Date.parse(raw.asOf))&&new Date(raw.asOf).toISOString().slice(0,10)===raw.asOf,'Check the inventory date.')
  const known=formatMap(profile),categories=new Map()
  function clean(rows,label,max,allowed){
@@ -101,6 +145,11 @@ export function readInventory(profile,raw){
   formats:f.rows.map(r=>({...r,category:known.get(r.suffix)})),categories:pairs(categories,'category'),
   years:y.rows.sort((a,b)=>String(a.year).localeCompare(String(b.year))),
   basis:'File occurrences and bytes. UTC modification years. Containers count once. File contents, archive members and duplicate contents were not examined.'}
+ if(raw.source===scannerSource){
+  check(!raw.inspection&&!raw.cadReport)
+  result.scanner=scannerTotals(profile,raw.scanner,f.files,f.bytes)
+  result.basis='Draems scanner. Files, bytes and UTC modification years cover the on-disk selection. Hash totals include readable archive members. Business dates and permissions require separate confirmation.'
+ }
  if(profile.reportSource&&raw.source===profile.reportSource){
   check(!raw.inspection&&y.rows.length===1&&y.rows[0].year==='Unknown')
   result.cadReport=profile.verifyReport(raw.cadReport,result.files,result.bytes)
@@ -156,6 +205,9 @@ export function cardSpec(profile,review,raw){
  const inventory=raw.inventory?readInventory(profile,raw.inventory):null
  issues.push(...inspectionNotes(inventory?.inspection))
  if(!volumes.length&&!inventory?.files&&!Object.keys(estimates).length)issues.push('Add a record count or a file inventory when available.')
+ const scan=inventory?.scanner
+ if(scan&&(scan.unreadable||scan.limited||scan.partial||scan.unopened||scan.omitted||scan.hashed<scan.files))
+  issues.push('The scanner reported incomplete reads. Review archive coverage and hashing limits before sharing.')
  if(inventory?.skipped)issues.push('Some items were skipped. The inventory may be incomplete.')
  if(inventory&&inventory.scope==='Whole dataset reported'&&['Selected sources','Examples only'].includes(a.scope))issues.push('The file selection covers a wider scope than the card. Compare the counts separately.')
  if(a.scope==='Examples only'&&['Reported representative','Whole dataset'].includes(a.sample))issues.push('Check sample coverage against the wider dataset before claiming it is representative.')
@@ -172,6 +224,12 @@ export function cardSpec(profile,review,raw){
   basis:'Answers and record volumes are supplied by the respondent. Units and sources can overlap. No rights or transfer approval is verified.'}
 }
 export function readCard(profile,review,json){
+ if(json?.schema==='tgdc-format-spec/1.0'&&Object.hasOwn(json,'draems')){
+  const inventory=importScan(profile,json)
+  const prefix={lab:'LAB',cad:'CAD',general:'ORG',software:'SWD',gaming:'GME'}[profile.id]
+  const code=prefix+'-'+crypto.getRandomValues(new Uint32Array(1))[0].toString(16).padStart(8,'0').toUpperCase()
+  return cardSpec(profile,review,{code,inventory,volumes:[]})
+ }
  if(profile.importReport&&json?.schema==='tgdc-format-spec/1.0'){
   const code='CAD-'+crypto.getRandomValues(new Uint32Array(1))[0].toString(16).padStart(8,'0').toUpperCase()
   const inventory=profile.importReport(json,formatMap(profile))

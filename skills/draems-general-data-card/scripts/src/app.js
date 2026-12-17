@@ -51,7 +51,7 @@ function volumeRows(){
 function inventoryTable(inv,full){
  const rows=full?inv.formats:inv.categories
  const table=(values,first,key)=>`<table><thead><tr><th>${first}</th>${key==='suffix'?'<th>Category</th>':''}<th>Files</th><th>${full?'Bytes':'Size'}</th></tr></thead><tbody>${values.map(r=>`<tr><td>${esc(r[key])}</td>${key==='suffix'?'<td>'+esc(r.category)+'</td>':''}<td>${fmt(r.files)}</td><td>${full?fmt(r.bytes):bytes(r.bytes)}</td></tr>`).join('')}</tbody></table>`
- return `<p class="totals">${fmt(inv.files)} ${inv.files===1?'file':'files'} · ${bytes(inv.bytes)} · ${fmt(inv.skipped)} skipped</p><p>${esc(inv.scope)} · ${esc(inv.source)} · ${esc(inv.asOf)} UTC</p>`+(inv.cadReport?'<dl>'+profile.reportFacts(inv.cadReport).map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd>').join('')+'</dl>':'')+table(rows,full?'Format':'Category',full?'suffix':'category')+(full?table(inv.years,'Modified','year'):'')+`<small>${esc(inv.basis)}</small>`+contentReport(inv.inspection,full)
+ return `<p class="totals">${fmt(inv.files)} ${inv.files===1?'file':'files'} · ${bytes(inv.bytes)} · ${fmt(inv.skipped)} skipped</p><p>${esc(inv.scope)} · ${esc(inv.source)} · ${esc(inv.asOf)} UTC</p>`+(inv.scanner||inv.cadReport?'<dl>'+(inv.scanner?scannerFacts(inv.scanner):profile.reportFacts(inv.cadReport)).map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd>').join('')+'</dl>':'')+table(rows,full?'Format':'Category',full?'suffix':'category')+(full?table(inv.years,'Modified','year'):'')+`<small>${esc(inv.basis)}</small>`+contentReport(inv.inspection,full)
 }
 function volumePage(){
  const {estimates:e,inventory:inv}=draft
@@ -198,7 +198,8 @@ async function loadFiles(input){
    const next=readCard(profile,review,JSON.parse(await files[0].text()))
    if(dirty&&!confirm('Replace your current answers with the saved card?'))return
    if(profile.readEvidence)resetPlan()
-   scanMode='metadata';draft=next;dirty=false;show(0);say('Card reopened. Any saved inventory is a snapshot of the earlier selection.')
+   scanMode='metadata';draft=next;dirty=false;show(next.inventory?.scanner?4:0)
+   say(next.inventory?.scanner?'Scanner report loaded. Review the file totals and confirm the selection scope.':'Card reopened. Any saved inventory is a snapshot of the earlier selection.')
   }else{
    if(draft.inventory&&!confirm('Replace the current file inventory?'))return
    let result

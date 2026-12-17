@@ -120,12 +120,17 @@ export function evidenceProfile(card){
  if(['cad','lab'].includes(card.profile)){
   for(const k of Object.keys(metrics))if(!['selected_files','selected_bytes','format_file_shares','duplicate_files','documents_processed','pdf_pages_known_total'].includes(k))delete metrics[k]
  }
+ if(inv?.scanner){
+  const a=inv.scanner
+  record('duplicate_files',a.hashed-a.unique,'extra copies',a.hashed,'SHA-256 in the scanner report, including members',scope)
+  if(a.profile==='cad')record('drawing_files',a.drawings,'DWG and DXF occurrences',null,'Includes email attachments, on-disk files and archive members',scope)
+ }
  if(inv?.cadReport){
   const a=inv.cadReport
   record('duplicate_files',a.hashed-a.unique,'extra copies',a.hashed,'SHA-256 in the imported engineering report, including members',scope)
   record('drawing_files',a.drawings,'DWG and DXF occurrences',a.files,'Dedicated CAD indicator from the engineering report',scope)
  }
- return {schema:'draems.'+(card.profile||'general')+'-profile/2.0',...(inv?.cadReport?{cadReport:inv.cadReport}:{}),profile:card.profile,code:card.code,example:!!card.example,scope,metrics,extraction:e?{...t,byFormat:e.byFormat,limits:e.limits,reasons:r.reasons}:null,
+ return {schema:'draems.'+(card.profile||'general')+'-profile/2.0',...(inv?.scanner?{scanner:inv.scanner}:{}),...(inv?.cadReport?{cadReport:inv.cadReport}:{}),profile:card.profile,code:card.code,example:!!card.example,scope,metrics,extraction:e?{...t,byFormat:e.byFormat,limits:e.limits,reasons:r.reasons}:null,
   history:e?{years:e.years,dateSources:e.sources,mailYears:e.mailYears}:null,languageCounts:e?.languages??null,mailboxes:e?.mailboxes??null,caseCoverage:c??null,
   archiveCoverage:r?.archives??null,formatCounts:r?.formats??inv?.formats??[],additionalCounts:m,review:card.review,
   limitations:['Only the selected sources are covered.','Counts from different units overlap.','Stage evidence does not establish chronology, legal permission or a verified business outcome.']}

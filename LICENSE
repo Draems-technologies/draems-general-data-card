@@ -1,7 +1,3 @@
-Draems General Business Data Card
+Draems General business Data Card
 
-The repository is private. No additional license for Draems-authored material is granted by this notice. Third-party components retain their respective licenses.
-
-Paths below are relative to skills/draems-general-data-card/.
-
-The reader includes third-party components. See scripts/NOTICE.txt, the font notices in assets/brand and the notices embedded in assets/index.html. The adapted TGDC extension data retains its attribution and Apache 2.0 terms in scripts/src/extended-formats.mjs and scripts/TGDC-LICENSE.txt.
+For the Apache 2.0 scanner and test suite see skills/draems-general-data-card/LICENSE.txt. See skills/draems-general-data-card/NOTICE.txt for origin, changes, font licenses and third-party terms. Other Draems components remain private. All applicable third-party rights and notices are preserved.
