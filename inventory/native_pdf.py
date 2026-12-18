@@ -236,6 +236,17 @@ def first_page(doc,spec,profile,info):
     else:
         status='SELECTED FOLDER   /   No metadata changes were detected between the two listings.'
     doc.page('File inventory',status)
+    doc.note('The provider ran the scan. Measurements are not authenticated.')
+    if info.get('mail_counts'):
+        mail=info['mail_counts']
+        if mail['messages']:
+            doc.note(f"EML and mbox files contain {mail['messages']:,} message occurrences, including repeats.")
+        else:
+            doc.note('Message totals are unavailable for this selection.')
+        if any(mail[k]['partial'] or mail[k]['unread'] for k in ('eml','mbox','implicit_mbox')):
+            doc.note('Partial reading. Some files or messages could not be fully read.')
+        if mail['unparsed']:
+            doc.note(', '.join(k.upper() for k in sorted(mail['unparsed']))+'. Each counts as one file. Messages inside are not counted.')
     doc.table('Selected files',['Location','Files','Bytes','Checked','Unchecked'],[
         ['On disk',t['held_files'],t['held_bytes'],disk['hashed'],disk['unchecked']],
         ['Inside archives',members,member_bytes,member_hashes,unchecked],

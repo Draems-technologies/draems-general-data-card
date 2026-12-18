@@ -43,7 +43,38 @@ def close_window(opt):
         finally:
             if job.poll() is None:job.terminate()
 
+def test_publish():
+    import os
+    from unittest.mock import patch
+    sys.path.insert(0,str(here))
+    import native_publish
+    with tempfile.TemporaryDirectory() as work:
+        staged=Path(work)/'checked.zip'
+        output=Path(work)/'report.zip'
+        staged.write_bytes(b'checked bytes'*100000)
+        publish=native_publish._copy_new if os.name=='nt' else native_publish.publish_new
+        with patch.object(os,'link',side_effect=OSError(45,'Links unsupported')):
+            with patch.object(os,'fsync',side_effect=OSError('Media write failed')):
+                try:
+                    publish(staged,output)
+                except OSError as err:
+                    require(str(err)=='Media write failed','Copy stopped before flush.')
+                else:
+                    raise AssertionError('Ignored a failed write.')
+            require(not output.exists() and staged.exists(),'Left a partial report.')
+            publish(staged,output)
+            require(staged.read_bytes()==output.read_bytes(),'Removable volume copy changed bytes.')
+            output.write_bytes(b'other report')
+            try:
+                publish(staged,output)
+            except FileExistsError:
+                pass
+            else:
+                raise AssertionError('Did not refuse a competing report.')
+            require(output.read_bytes()==b'other report','Replaced a competing report.')
+
 def test():
+    test_publish()
     plan={'schema':'draems.scan-request/2','archive':str(uuid.uuid4()),'request':str(uuid.uuid4()),
           'edition':edition,'roots':[['B04','full'],['S01','part']],'included':[['B01','B04']]}
     code=base64.urlsafe_b64encode(json.dumps(plan).encode()).decode().rstrip('=')
@@ -116,6 +147,25 @@ def test():
         before=hashlib.sha256(target.read_bytes()).digest()
         submit(2)
         require(hashlib.sha256(target.read_bytes()).digest()==before,'Overwrote an existing ZIP.')
+        target=d/'mail.zip'
+        folder=Path(rows['B04']['path'])
+        def message(i):
+            return f'Message-ID: <synthetic-{i}@example.invalid>\nSubject: Example {i}\n\nApproved text {i}\n\n'
+        for i in range(50):
+            (folder/f'{i}.eml').write_bytes(message(i).encode())
+        box=''.join('From service@example.invalid Sat May  4 12:00:00 2024\n'+message(i) for i in range(50,75))
+        (folder/'INBOX').write_bytes(box.encode())
+        (folder/'Notes').write_bytes(b'From the operations desk\nOrdinary note\n')
+        (folder/'password').write_bytes(box.encode())
+        for ext in ('pst','ost','olm'):
+            (folder/('sample.'+ext)).write_bytes(b'synthetic test file')
+        submit(0)
+        with ZipFile(target) as z:
+            data=json.loads(z.read('B04/Format overview.json'))
+            mail=data['mail_counts']
+            require(mail['messages']==75 and mail['implicit_mbox']['messages']==25,'Incorrect message occurrence count.')
+            require(mail['implicit_mbox']['files']==1 and data['coverage']['protected_metadata_only']==1,'Incorrect suffixless classification.')
+            require(mail['unparsed']==dict(olm=1,pst=1,ost=1),'Unparsed mail stores must remain visible.')
         print('Draems '+edition+'  /  consent, scope, measurements, reports, receipt and overwrite checks passed.')
 
 if __name__=='__main__':

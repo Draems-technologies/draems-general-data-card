@@ -58,7 +58,7 @@ _EXTENSION_GROUPS = {
     PHOTOS: ('jpg jpeg jpe jfif png gif bmp svg webp heic heif cr2 nef arw dng ico raw orf rw2 tga psd ai eps emf wmf indd '
              'cdr spp'),
     AUDIO_VIDEO: ('mp3 wav wma aac flac ogg m4a amr mid midi mp4 wmv avi mov mkv mpg mpeg 3gp flv webm m4v vob'),
-    EMAIL: 'eml emlx msg mbox mbx pst ost vcf ics oft nsf',
+    EMAIL: 'eml emlx msg mbox mbx pst ost olm vcf ics oft nsf',
     ESIGNED: 'p7s p7m',
     ARCHIVES: 'zip zipx rar 7z arj cab tar gz tgz bz2 tbz2 xz txz lzh lha ace z',
     STRUCTURED: ('xml json jsonl yaml yml bak dbf dat mdb accdb sqlite sqlite3 sql parquet avro orc kml gml geojson '

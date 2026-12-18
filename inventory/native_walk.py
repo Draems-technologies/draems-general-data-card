@@ -1,4 +1,4 @@
-"""Read-only, descriptor-based enumeration adapted from Data Card 1.6.0 (see NOTICE.txt).
+"""Read-only, descriptor-based enumeration adapted from TGDC Data Card 1.6.0.
 See LICENSE.txt and DESKTOP-NOTICE.txt in the staged application.
 """
 from collections import Counter, defaultdict
@@ -14,7 +14,7 @@ from spec_taxonomy import is_sensitive_path
 
 
 class Item(formatspec.Entry):
-    __slots__ = ('offline',)
+    __slots__ = ('offline','inferred_mbox')
 
 
 def offline(info):

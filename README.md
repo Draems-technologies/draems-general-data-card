@@ -4,7 +4,7 @@ Measure how many rows, documents and messages are available. For a workflow esti
 
 ## Start the assessment
 
-**[Download the Draems questionnaire](https://github.com/Draems-technologies/draems-general-data-card/releases/download/draems-general-data-card-v2.1.0/Draems-assessment.html)**
+**[Download the Draems questionnaire](https://github.com/Draems-technologies/draems-general-data-card/releases/download/draems-general-data-card-v2.2.0/Draems-assessment.html)**
 
 Open the saved HTML in a desktop browser and choose **General**. No GitHub account is needed. The questionnaire works offline. Scanner setup needs Python 3.12 and internet access.
 
@@ -13,7 +13,7 @@ Open the saved HTML in a desktop browser and choose **General**. No GitHub accou
 3. In the [local scanner](inventory/README.md), confirm permission, exclusions and mailbox roles. Match the source codes to approved folders. Check the totals and save one return ZIP.
 4. In the same questionnaire, select **Choose return ZIP**. Follow the links to correct differences. Only share a review preview with an approved model. Confirm the result to download the final PDF, Excel inventory and original scanner reports together.
 
-Keep answers and reports private. The return ZIP contains measurements and declarations. The source files stay on your computer. Check the questionnaire digest in the [release notes](https://github.com/Draems-technologies/draems-general-data-card/releases/tag/draems-general-data-card-v2.1.0).
+Keep answers and reports private. The provider runs the scan. Measurements are not authenticated. Check volumes against the delivery before relying on them. The return ZIP contains measurements and declarations. The source files stay on your computer. Check the questionnaire digest in the [release notes](https://github.com/Draems-technologies/draems-general-data-card/releases/tag/draems-general-data-card-v2.2.0).
 
 ## Scanner files
 

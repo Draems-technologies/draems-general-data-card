@@ -636,6 +636,11 @@ def process_task(task, settings, stage, descriptors, emit=None):
         try:
             role = task.get('role')
             kind = spec_archives.archive_kind(name, head)
+            if not extension and not kind and head.startswith(b'From ') and (
+                    re.search(br'^From [^\r\n]*\b\d\d?:\d\d(?::\d\d)?\b[^\r\n]*\b\d{4}\b',head)
+                    or re.search(br'(?im)^(?:X-Mozilla-Status2?|Message-ID|From|Date|Subject|To|Received):',head)):
+                extension = 'mbox'
+                result['inferred_mbox'] = True
             if extension == 'eml' and size <= settings['max_message_bytes']:
                 stream.seek(0)
                 result['mail'] = spec_content.analyze_message(stream.read(), deadline=deadline)

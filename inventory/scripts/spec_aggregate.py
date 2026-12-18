@@ -201,7 +201,9 @@ class Build:
             entry = self.by_id[identifier]
             record = Loose()
             record.entry, record.name, record.size = entry, entry.name, entry.size
-            record.ext = raw_extension(entry.name)
+            if result.get('inferred_mbox'):
+                record.name += '.mbox'
+            record.ext = raw_extension(record.name)
             record.status = result.get('status', 'ok')
             record.cred = entry.credential
             record.sha = result.get('sha')
@@ -232,7 +234,7 @@ class Build:
                 record.part = bool(record.arch and record.arch.get('kind'))
             elif entry.role == 'orphan':
                 record.part = True
-            record.label = extension_label(entry.name, multipart_part=record.part)
+            record.label = extension_label(record.name, multipart_part=record.part)
 
     # ------------------------------------------------------------------ mailboxes
     @staticmethod

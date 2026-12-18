@@ -43,6 +43,10 @@ The first checked occurrence in scan order receives credit for each distinct con
 
 ## Limits
 
+The provider runs the scan. Measurements are not authenticated. File checksums can reveal mixed or damaged files. Confirm the volumes separately against the delivered data.
+
+Email messages and files have separate counts. Readable EML files and mbox messages count as message occurrences, including repeats. A mailbox without a filename suffix can be recognised by an mbox envelope and a date or message header. Each PST, OST or OLM store counts as one file. Messages inside these stores and inside archives are outside the measured message total. Incomplete readings are marked separately. Compare message totals only for the same export boundary.
+
 The scanner reads file data for checksums and supported measurements. It may temporarily expand archives and use a local temporary database. It excludes links and protected folders, and reports access problems and unchecked files it can observe. Keep temporary storage local and allow sufficient disk space. A system or cloud client may independently hydrate files, sync data or record access. Folder scans cannot count content held only in online applications or accounts you did not export.
 
 The second listing checks for observed changes. Silent omissions remain possible. A missing checksum is never evidence that two files differ. On-disk counts exclude expanded archive members. Distinct content totals exclude unchecked files. Modifications are not business dates. Amounts in the source system may use different units, deduplication, versions or compression.

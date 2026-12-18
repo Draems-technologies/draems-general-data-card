@@ -30,6 +30,10 @@ def describe(entry):
         return 'Other','Protected file',''
     name=entry.name.lower()
     key=raw_extension(name)
+    if getattr(entry,'inferred_mbox',False):
+        return 'mbox (no suffix)','Email',''
+    if key=='olm':
+        return key,'Email',''
     if name=='dockerfile' and name in LABELS:
         key=name
     elif name.count('.')>=2 and name.rsplit('.',2)[-2]+'.'+name.rsplit('.',1)[-1] in LABELS:
@@ -84,18 +88,37 @@ def metrics(group):
     return [group[0],group[1]/GIB,group[2],group[3]]
 
 
-def read_checks(connection,entries,on_issue):
+def read_checks(connection,entries,on_issue,mail=None):
     # Read the completed results before the native engine closes its temporary database.
     records,groups={},{}
+    mail_facts={}
     for identifier,size,body in connection.execute('SELECT id,size,result FROM files'):
         data=json.loads(body)
         records[identifier]=(size,data.get('status','ok'),data.get('sha'))
+        if mail is not None and (data.get('mail') or data.get('mbox') or data.get('inferred_mbox')):
+            box=data.get('mbox') or {}
+            mail_facts[identifier]=(bool(data.get('inferred_mbox')),box.get('count',0),
+                                     bool(data.get('mail')),box.get('cut',0)+box.get('partial',0))
     require(len(records)==len(entries))
     rows=[]
     counts=Counter()
     for i,entry in enumerate(entries,1):
         size,state,digest=records.pop(entry.id)
         require(size==entry.size)
+        if mail is not None and not entry.credential:
+            inferred,n,loose,partial=mail_facts.pop(entry.id,(False,0,False,0))
+            entry.inferred_mbox=inferred
+            ext='mbox' if inferred else raw_extension(entry.name)
+            if ext in ('eml','mbox'):
+                row=mail['implicit_mbox' if inferred else ext]
+                row['files']+=1
+                count=int(loose) if ext=='eml' else n
+                row['messages']+=count
+                row['partial']+=partial
+                if not count or state!='ok' or not digest:
+                    row['unread']+=1
+            elif ext in ('pst','ost','olm','emlx','msg','mbx','nsf'):
+                mail['unparsed'][ext]=mail['unparsed'].get(ext,0)+1
         if entry.credential or entry.offline:
             require(not digest and state in ('protected','offline'))
         if digest:
@@ -164,7 +187,10 @@ class Writer:
             # The only strings permitted here are generated IDs, registry
             # labels, worksheet text and dates. Never emit cell formulas.
             if isinstance(value,str):
-                require(len(value)<=32767 and not value.startswith('='))
+                if (re.match(r'^[ \u00a0\ufeff\u200b]*[=+\-@\t\r\n]',value)
+                        and not re.fullmatch(r'[+-]?(?:\d+(?:\.\d*)?|\.\d+)',value)):
+                    value="'"+value
+                require(len(value)<=32767)
             if not style and i not in (gib,date) and not wrap and isinstance(value,str):
                 result.append(value)
                 continue
@@ -351,7 +377,7 @@ def write_inventory(path, listing, overview, checks, emit):
     summary.merged_cells.add('A1:E1')
     summary.merged_cells.add('A2:E2')
     book.add(summary,['Draems file inventory'],'title')
-    note=coverage['status']+'  /  '+overview['as_of']+' UTC     ·     1 GiB = 1,073,741,824 bytes. See Scan checks for coverage.'
+    note=coverage['status']+'  /  '+overview['as_of']+' UTC     ·     The provider ran the scan. Measurements are not authenticated.'
     book.add(summary,[note],'note')
     book.add(summary,['On disk','Value','','',''],'head')
     names_info=overview['name_estimates']
@@ -436,6 +462,16 @@ def write_inventory(path, listing, overview, checks, emit):
            ['Privacy','IDs replace names and paths. File sizes, dates and folder structure can still identify a project.']]
     if coverage.get('recheck') and coverage['recheck']['files'] is None:
         facts.insert(3,['Second listing','Unavailable. The report retains the original listing and marks the inventory incomplete.'])
+    if 'mail_counts' in overview:
+        mail=overview['mail_counts']
+        facts.append(['Message occurrences',mail['messages'] or 'Unavailable'])
+        facts.append(['Mail basis','One parsed EML or one mbox message per occurrence. Includes repeats. No messages inside archives.'])
+        if any(mail[k]['partial'] or mail[k]['unread'] for k in ('eml','mbox','implicit_mbox')):
+            facts.append(['Mail coverage','Partial. Some files or messages could not be fully read.'])
+        if mail['implicit_mbox']['files']:
+            facts.append(['Mailboxes without a suffix',mail['implicit_mbox']['files']])
+        if mail['unparsed']:
+            facts.append(['Unparsed mail formats',', '.join(k.upper() for k in sorted(mail['unparsed']))+'. Each counts as one file. Messages inside are not counted.'])
     book.table('Scan checks',['Measurement','Result'],facts,[54,92],notes=True)
     def check_rows():
         n=0

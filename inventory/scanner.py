@@ -16,7 +16,9 @@ import uuid
 from zipfile import ZipFile, ZIP_DEFLATED, ZIP_STORED
 
 HERE=Path(__file__).resolve().parent
-VERSION='2.1.0'
+sys.path.insert(0,str(HERE))
+from native_publish import publish_new
+VERSION='2.2.0'
 EDITION=json.loads((HERE/'collection.json').read_text(encoding='utf-8'))['edition']
 SOURCES=re.compile(r'(B(?:0[1-9]|1[0-5])|S0[1-6])(?:-[2-9]|-[1-9]\d)?')
 MEMBERS=('Draems Data Card.pdf','Inventory.xlsx','spec.json','profile.json','Format overview.json')
@@ -276,25 +278,7 @@ def package(req,sources,replies,output,notify=None,stop=None,review=None,lookup=
         if review:
             check(review(reviewed),'Selection discarded. Choose the correct folders and scan again.')
         check(not stop or not stop.is_set(),'Cancelled. No partial ZIP was saved.')
-        if os.name=='nt':
-            os.rename(result,output)
-        else:
-            # Hard links give an atomic, no-overwrite publication on APFS/ext4.
-            # Removable volumes may not support links. Use exclusive creation.
-            try:
-                os.link(result,output)
-            except FileExistsError:
-                raise
-            except OSError:
-                import shutil
-                with output.open('xb') as final:
-                    try:
-                        shutil.copyfileobj(result,final)
-                        final.flush()
-                        os.fsync(final.fileno())
-                    except BaseException:
-                        output.unlink(missing_ok=True)
-                        raise
+        publish_new(result,output)
     print('Draems report ready. Review the ZIP before importing it into the same questionnaire.')
 
 def main():

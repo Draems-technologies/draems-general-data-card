@@ -34,6 +34,7 @@ import profiler
 import native_pdf
 from edition import summarize
 from native_walk import Listing,observe_formats,offline
+from native_publish import publish_new
 from native_book import read_checks,formats_for,write_inventory,require
 
 FILES=('Draems Data Card.pdf','Inventory.xlsx','spec.json','profile.json','Format overview.json')
@@ -102,8 +103,7 @@ def destination(source,target):
 
 
 def publish(folder,target):
-    # Stage beside the final report. A hard-link publish cannot overwrite
-    # an existing report, even if it appeared during a long scan.
+    # Stage and verify beside the report before committing the new name.
     fd,tmp=tempfile.mkstemp(prefix='.draems-',suffix='.partial',dir=target.parent)
     try:
         with os.fdopen(fd,'wb') as stream:
@@ -114,10 +114,7 @@ def publish(folder,target):
             os.fsync(stream.fileno())
         with zipfile.ZipFile(tmp) as z:
             require(tuple(z.namelist())==FILES and z.testzip() is None)
-        if os.name=='nt':
-            os.rename(tmp,target)  # Windows rename refuses an existing target.
-        else:
-            os.link(tmp,target)
+        publish_new(tmp,target)
     finally:
         Path(tmp).unlink(missing_ok=True)
 
@@ -161,7 +158,12 @@ def run(source,target,workers,show_issues,checked_files=None):
         def profile(roots,entries,stats,spec,db):
             emit('profiling',files=len(entries))
             data=profiler.profile(raw,folder,walked=(roots,entries,stats),totals=spec['totals'],workers=workers)
-            state['checks']=read_checks(db,entries,issue)
+            mail={k:dict(files=0,messages=0,partial=0,unread=0) for k in ('eml','mbox','implicit_mbox')}
+            mail['unparsed']={}
+            state['checks']=read_checks(db,entries,issue,mail)
+            if any(mail[k]['files'] for k in ('eml','mbox','implicit_mbox')) or mail['unparsed']:
+                mail['messages']=sum(mail[k]['messages'] for k in ('eml','mbox','implicit_mbox'))
+                state['mail_counts']=mail
             if checked_files is not None:
                 # Optional local-only aggregation across disjoint sources.
                 # Preserve the workbook's order, even when workers finish out
@@ -221,6 +223,8 @@ def run(source,target,workers,show_issues,checked_files=None):
                       excluded_members=arch['members_not_extracted'],unchecked_members=unchecked_members)
         info=dict(schema='draems.format-overview/1',mode='full',as_of=spec['draems']['asOf'],taxonomy='Draems Inventory 2.0',
                   totals=total,parts=spec['parts'],coverage=coverage,archive_checks=arch,on_disk_checks=content,formats=fmt)
+        if 'mail_counts' in state:
+            info['mail_counts']=spec['mail_counts']=state['mail_counts']
         formats_on_disk=write_inventory(folder/FILES[1],listing,info,checks,emit)
         require({str(r['year']):(r['files'],r['bytes']) for r in spec['draems']['years']}==
                 {r['year']:(r['files'],r['bytes']) for r in info['by_year']})
