@@ -31,13 +31,15 @@ if not getattr(sys,'frozen',False):
 
 import formatspec
 import profiler
-import native_pdf
 from edition import summarize
 from native_walk import Listing,observe_formats,offline
 from native_publish import publish_new
 from native_book import read_checks,formats_for,write_inventory,require
 
 FILES=('Draems Data Card.pdf','Inventory.xlsx','spec.json','profile.json','Format overview.json')
+
+
+RECORDS=('inventory.jsonl','folders.jsonl','spec.json','profile.json','Format overview.json')
 
 
 class Problem(Exception):
@@ -102,18 +104,18 @@ def destination(source,target):
     return roots[0]
 
 
-def publish(folder,target):
+def publish(folder,target,files=FILES):
     # Stage and verify beside the report before committing the new name.
     fd,tmp=tempfile.mkstemp(prefix='.draems-',suffix='.partial',dir=target.parent)
     try:
         with os.fdopen(fd,'wb') as stream:
             with zipfile.ZipFile(stream,'w',zipfile.ZIP_DEFLATED,compresslevel=5) as z:
-                for name in FILES:
+                for name in files:
                     z.write(folder/name,name,zipfile.ZIP_STORED if name.endswith('.xlsx') else zipfile.ZIP_DEFLATED)
             stream.flush()
             os.fsync(stream.fileno())
         with zipfile.ZipFile(tmp) as z:
-            require(tuple(z.namelist())==FILES and z.testzip() is None)
+            require(tuple(z.namelist())==files and z.testzip() is None)
         publish_new(tmp,target)
     finally:
         Path(tmp).unlink(missing_ok=True)
@@ -131,7 +133,7 @@ def scratch(temp_root):
             tempfile.tempdir=prior
 
 
-def run(source,target,workers,show_issues,checked_files=None):
+def run(source,target,workers,show_issues,checked_files=None,*,binding=None):
     root=destination(source,target)
     raw=[str(root)]
     seen=set()
@@ -225,7 +227,7 @@ def run(source,target,workers,show_issues,checked_files=None):
                   totals=total,parts=spec['parts'],coverage=coverage,archive_checks=arch,on_disk_checks=content,formats=fmt)
         if 'mail_counts' in state:
             info['mail_counts']=spec['mail_counts']=state['mail_counts']
-        formats_on_disk=write_inventory(folder/FILES[1],listing,info,checks,emit)
+        formats_on_disk=write_inventory(folder/(RECORDS[0] if binding else FILES[1]),listing,info,checks,emit,binding)
         require({str(r['year']):(r['files'],r['bytes']) for r in spec['draems']['years']}==
                 {r['year']:(r['files'],r['bytes']) for r in info['by_year']})
         # Preserve compatible specification fields for pre-existing readers.
@@ -237,10 +239,14 @@ def run(source,target,workers,show_issues,checked_files=None):
             offline=stats['offline'],models=info['design']['models'],drawings=info['design']['drawings'])
         (folder/'spec.json').write_text(json.dumps(spec,ensure_ascii=True,indent=2)+'\n',encoding='utf-8')
         (folder/FILES[4]).write_text(json.dumps(info,ensure_ascii=True,indent=2)+'\n',encoding='utf-8')
-        emit('rendering')
-        native_pdf.render(folder/'profile.json',folder/'spec.json',info,folder/FILES[0])
-        require((folder/FILES[0]).read_bytes().startswith(b'%PDF-'))
-        publish(folder,target)
+        if binding:
+            publish(folder,target,RECORDS)
+        else:
+            import native_pdf
+            emit('rendering')
+            native_pdf.render(folder/'profile.json',folder/'spec.json',info,folder/FILES[0])
+            require((folder/FILES[0]).read_bytes().startswith(b'%PDF-'))
+            publish(folder,target)
         result=dict(files=total['held_files'],bytes=total['held_bytes'],models=info['design']['models'],
                     drawings=info['design']['drawings'],copies=content['copies'],distinct=content['unique'],
                     members=total['files']-total['held_files'],folders=len(listing.folders)-1,

@@ -13,15 +13,15 @@ import subprocess
 import sys
 import tempfile
 import uuid
-from zipfile import ZipFile, ZIP_DEFLATED, ZIP_STORED
+from zipfile import ZipFile, ZIP_DEFLATED
 
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE))
 from native_publish import publish_new
-VERSION='2.2.2'
+VERSION='3.0.0'
 EDITION=json.loads((HERE/'collection.json').read_text(encoding='utf-8'))['edition']
 SOURCES=re.compile(r'(B(?:0[1-9]|1[0-5])|S0[1-6])(?:-[2-9]|-[1-9]\d)?')
-MEMBERS=('Draems Data Card.pdf','Inventory.xlsx','spec.json','profile.json','Format overview.json')
+MEMBERS=('inventory.jsonl','folders.jsonl','spec.json','profile.json','Format overview.json')
 SPECIFIC={
  'general':'Which related records, messages or attachments were omitted by the export?',
  'cad':'Does the selection include source designs, drawings, exported copies or a mix?',
@@ -138,7 +138,7 @@ def validate(req,data,target):
 def clean_bytes(value):
     return (json.dumps(value,ensure_ascii=True,sort_keys=True,indent=2)+'\n').encode()
 
-def measure(source,target,handoff,allow_lookup):
+def measure(source,target,handoff,allow_lookup,binding):
     """Run one reader. Never export the temporary table of on-disk digests."""
     import multiprocessing
     import sqlite3
@@ -190,7 +190,7 @@ def measure(source,target,handoff,allow_lookup):
         if allow_lookup:
             for i in range(0,len(entries),300):
                 engine.emit('ownerLookup',rows=[None if e.credential else e.rel for e in entries[i:i+300]])
-    engine.run(source,target,2,False,aggregate)
+    engine.run(source,target,2,False,aggregate,binding=binding)
 
 def global_counts(path,files,size,within):
     import sqlite3
@@ -218,7 +218,7 @@ def package(req,sources,replies,output,notify=None,stop=None,review=None,lookup=
     # No names or file digests are relayed through the progress log.
     run_id=str(uuid.uuid4())
     reviewed={}
-    manifest={'schema':'draems.return/2','run':run_id,'version':VERSION,'plan':req,
+    manifest={'schema':'draems.return/3','run':run_id,'version':VERSION,'plan':req,
               'created':datetime.now(timezone.utc).isoformat(timespec='seconds'),'parts':{}}
     with tempfile.TemporaryDirectory(prefix='.draems-build-',dir=output.parent) as temp, \
             tempfile.TemporaryDirectory(prefix='draems-local-') as scratch:
@@ -228,7 +228,7 @@ def package(req,sources,replies,output,notify=None,stop=None,review=None,lookup=
         result=tmp/'result.zip'
         with ZipFile(result,'x',ZIP_DEFLATED,compresslevel=5) as z:
             def add(name,data):
-                z.writestr(name,data,compress_type=ZIP_STORED if name.endswith('.xlsx') else ZIP_DEFLATED)
+                z.writestr(name,data)
                 manifest['parts'][name]={'bytes':len(data),'sha256':hashlib.sha256(data).hexdigest()}
             add('answers.json',clean_bytes({'schema':'draems.follow-up/2','sources':replies}))
             for code,source in sources.items():
@@ -236,8 +236,9 @@ def package(req,sources,replies,output,notify=None,stop=None,review=None,lookup=
                 target=tmp/(code+'.zip')
                 if not notify:
                     print('Checking '+code,flush=True)
+                binding='/'.join([run_id,req['archive'],req['request'],EDITION,code,manifest['parts']['answers.json']['sha256']])
                 worker=subprocess.Popen([sys.executable,'-I','-B',str(HERE/'scanner.py'),'--measure-local',str(source),str(target),str(index),
-                                         'window' if lookup else 'no-lookup'],
+                                         'window' if lookup else 'no-lookup',binding],
                     stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,stdin=subprocess.DEVNULL,encoding='utf-8',cwd=HERE)
                 last={}
                 try:
@@ -247,7 +248,7 @@ def package(req,sources,replies,output,notify=None,stop=None,review=None,lookup=
                             if lookup:
                                 lookup(code,event['rows'])
                             continue
-                        if event['phase'] in ('listing','reading','verifying','workbook','rendering','ready'):
+                        if event['phase'] in ('listing','reading','verifying','records','ready'):
                             progress={'source':code,**{k:v for k,v in event.items() if k in ('phase','files','bytes','done','incomplete','unchecked')}}
                             if notify:
                                 notify(progress)
@@ -277,14 +278,35 @@ def package(req,sources,replies,output,notify=None,stop=None,review=None,lookup=
                                                 or c['links'] or c['excluded_folders'] or c['skipped_archives']
                                                 or c['excluded_members'] or c['partial_archives'] or c['unchecked_members'])}
                     for name in MEMBERS:
-                        add(code+'/'+name,batch.read(name))
+                        key=code+'/'+name
+                        if name.endswith('.jsonl'):
+                            # Bound the working set, including for large collections.
+                            digest=hashlib.sha256()
+                            payload_size=0
+                            with batch.open(name) as part, z.open(key,'w') as stream:
+                                for block in iter(lambda:part.read(1024*1024),b''):
+                                    digest.update(block)
+                                    payload_size+=len(block)
+                                    stream.write(block)
+                            manifest['parts'][key]={'bytes':payload_size,'sha256':digest.hexdigest()}
+                        else:
+                            add(key,batch.read(name))
                 target.unlink()
             manifest['on_disk'],manifest['contributions'],groups=global_counts(index,files,size,within)
             add('content.json',clean_bytes({'schema':'draems.content/1',
                 'columns':['source','extension','category','treatment','first_source','first_extension','files','bytes'],
                 'rows':groups}))
             z.writestr('manifest.json',clean_bytes(manifest))
+        # Refuse oversize archives before offering a ZIP the questionnaire cannot read.
         with ZipFile(result) as checked:
+            mib=1024**2
+            limit='The selection exceeds the questionnaire limit. Split it into smaller assessments.'
+            check(size<=9007199254740991,limit)
+            check(result.stat().st_size<=512*mib,limit)
+            check(sum(x.file_size for x in checked.infolist())<=650*mib,limit)
+            for x in checked.infolist():
+                cap=1 if x.filename=='manifest.json' else 384 if x.filename.endswith('.jsonl') else 24
+                check(x.file_size<=cap*mib,limit)
             check(not checked.testzip(),'The ZIP could not be verified.')
         if review:
             check(review(reviewed),'Selection discarded. Choose the correct folders and scan again.')
@@ -329,12 +351,12 @@ def main():
 
 if __name__=='__main__':
     # Private worker dispatch. The parent creates and owns both output paths.
-    if len(sys.argv)==6 and sys.argv[1]=='--measure-local':
+    if len(sys.argv)==7 and sys.argv[1]=='--measure-local':
         os.umask(0o077)
         source,target,index=map(Path,sys.argv[2:5])
         if (not target.parent.name.startswith('.draems-build-') or index.name!='combined.sqlite'
                 or not index.parent.name.startswith('draems-local-') or index.is_symlink()):
             sys.exit(2)
-        measure(source,target,index,sys.argv[5]=='window' and not sys.stdout.isatty())
+        measure(source,target,index,sys.argv[5]=='window' and not sys.stdout.isatty(),sys.argv[6])
     else:
         sys.exit(main())

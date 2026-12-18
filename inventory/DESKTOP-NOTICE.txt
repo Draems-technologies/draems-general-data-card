@@ -1,6 +1,6 @@
 Draems Inventory
 
-This application uses the Python scanner, format specification and PDF renderer from Draems General 2.2.2, adapted from The General Data Company Data Card 1.6.0 under the Apache License 2.0. See the accompanying NOTICE.txt and LICENSE.txt. No affiliation or endorsement is implied.
+This application uses the Python scanner, format specification and PDF renderer from Draems General 3.0.0, adapted from The General Data Company Data Card 1.6.0 under the Apache License 2.0. See the accompanying NOTICE.txt and LICENSE.txt. No affiliation or endorsement is implied.
 
 Modifications include a second directory listing, protected and offline file exclusions from content reads, per-format measurement hooks, packaged resource paths, local progress events, an Excel inventory, temporary database handling, offline guards, a limited set of exports and a table-only PDF. The JSON discriminator is draems.format-spec/1.0. This edition also reports measured mail occurrences and limits. The desktop app does not include private cache resume or visual sampling.
 

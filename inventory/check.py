@@ -147,13 +147,21 @@ def test():
             for name,part in receipt['parts'].items():
                 data=z.read(name)
                 require(len(data)==part['bytes'] and hashlib.sha256(data).hexdigest()==part['sha256'],'Unverified part.')
-                if name.endswith('.json'):
+                if name.endswith(('.json','.jsonl')):
                     require(b'private-name' not in data and bytes(str(d),'utf8') not in data,'Private names in export.')
             for key in rows:
                 spec=json.loads(z.read(key+'/spec.json'))
                 require(spec['schema']=='draems.format-spec/1.0' and spec['draems']['profile']==edition,'Edition mismatch.')
                 require(spec['totals']['held_files']==4 and spec['totals']['files']==5,'Incomplete file listing.')
-                require(z.read(key+'/Inventory.xlsx').startswith(b'PK') and z.read(key+'/Draems Data Card.pdf').startswith(b'%PDF-'),'Missing documents.')
+                require(receipt['schema']=='draems.return/3' and receipt['version']=='3.0.0','Unexpected scanner version.')
+                require(all(s.endswith(('.json','.jsonl')) for s in z.namelist()),'Unexpected non-record in return.')
+                binding='/'.join([receipt['run'],plan['archive'],plan['request'],edition,key,receipt['parts']['answers.json']['sha256']])
+                files,folders=([json.loads(r) for r in z.read(key+'/'+leaf+'.jsonl').splitlines()] for leaf in ('inventory','folders'))
+                require(files[0][:2]==['draems.inventory/1',binding] and folders[0][:2]==['draems.folders/1',binding],'Missing source identity.')
+                require(len(files)==5 and len(folders)==3 and folders[1][6]==4 and folders[2][3]=='Empty','Incomplete records.')
+                require(sum(r[5] for r in files[1:])==folders[1][7]==spec['totals']['held_bytes'],'Wrong byte total.')
+                require(len([r for r in files[1:] if r[9]=='Exact copy'])==1,'Incorrect group.')
+                require(not any(b'unlistedtype' in z.read(k) or hashlib.sha256(b'synthetic').hexdigest().encode() in z.read(k) for k in z.namelist()),'Private suffix or content hash.')
         before=hashlib.sha256(target.read_bytes()).digest()
         submit(2)
         require(hashlib.sha256(target.read_bytes()).digest()==before,'Overwrote an existing ZIP.')

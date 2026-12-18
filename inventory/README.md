@@ -33,13 +33,19 @@ For a managed offline environment, prepare a virtual environment using `inventor
 | `manifest.json` | Request identity, scan time, combined checks and SHA-256 for each part |
 | `answers.json` | Technical answers with local selection paths omitted |
 | `content.json` | On-disk counts and bytes by source, format and category. Separate first occurrences, copies within a source, matches across sources and unchecked files. |
-| `Draems Data Card.pdf` | Measured totals, breakdowns, reader limits and reconciliation |
-| `Inventory.xlsx` | File IDs, design rows, folders, modification years, formats and checks |
+| `inventory.jsonl` | One row per file with its local ID, folder ID, format, role, bytes, UTC time and check result |
+| `folders.jsonl` | Folder hierarchy, listing status, direct counts, recursive counts and design totals |
 | `spec.json` | Detailed measurement specification |
 | `profile.json` | Sampled extraction profile and context questions |
 | `Format overview.json` | Counts by category and format, with access and comparison evidence |
 
-The five reports are grouped by source code. Each code has its own file IDs. Use both columns when matching rows. The receipt detects missing or altered parts. It cannot certify who created a report or who owns the material.
+Each source has five data files. The questionnaire reads them locally and generates the consolidated Excel workbook and assessment PDF after review. Keep the original ZIP and matching draft together in private storage. A specification alone contains too little information to rebuild the detailed inventory.
+
+Each JSON Lines file starts with a schema, a reference to the scan, request, collection, source and answer digest, and the column names. Subsequent lines contain arrays in that order. Unavailable folder counts are null. A modification time can be null. Byte counts are integers. The source and file ID together identify a row. The scanner omits the original paths, raw file fingerprints and unregistered extensions.
+
+For each assessment allow up to 512 MiB compressed and 650 MiB expanded, with 384 MiB per row file and 24 MiB per JSON file (1 MiB for the receipt). Large reports also need enough free memory in the browser.
+
+The five source files are grouped by source code. Each code has its own file IDs. Use both columns when matching rows. The receipt detects missing or altered parts. It cannot certify who created a report or who owns the material.
 
 The first checked occurrence in scan order receives credit for each distinct content. A subsequent source can contribute one cross-source match and additional copies within that source. This convention does not identify the original file. File names, raw content hashes and private lookup paths stay off the return package.
 

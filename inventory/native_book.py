@@ -1,4 +1,4 @@
-"""Write the private file-level workbook from one scan. Never re-read input files."""
+"""Write private inventory records or a standalone workbook from one scan. Never re-read input files."""
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
@@ -261,7 +261,7 @@ def formats_for(spec,observed):
     return out
 
 
-def write_inventory(path, listing, overview, checks, emit):
+def write_inventory(path, listing, overview, checks, emit, binding=None):
     entries=listing.entries
     total=overview['totals']
     coverage=overview['coverage']
@@ -361,6 +361,33 @@ def write_inventory(path, listing, overview, checks, emit):
                              for k,v in sorted(categories.items(),key=lambda x:(-x[1][0],x[0]))]
     overview['by_year']=[dict(year=k,files=v[0],bytes=v[1],models=v[2],drawings=v[3]) for k,v in sorted(years.items())]
     require(sum(v[0] for v in categories.values())==root[0] and sum(v[1] for v in categories.values())==root[1])
+    # Assessment 3 sends typed, path-free records to the browser. The older
+    # standalone desktop tool still uses the workbook writer below.
+    if binding is not None:
+        emit('records',files=root[0],bytes=root[1],folders=len(ids),models=root[2],drawings=root[3])
+        def line(stream,row):
+            stream.write(json.dumps(row,ensure_ascii=False,allow_nan=False,separators=(',',':'))+'\n')
+        with path.open('x',encoding='utf-8',newline='\n') as stream:
+            line(stream,['draems.inventory/1',binding,
+                         ['id','folder','extension','category','role','bytes','modified_utc',
+                          'check','group','treatment','unknown_type']])
+            for i,(item,check) in enumerate(zip(items,checks(),strict=True),1):
+                fid,parent,key,category,size,dt,role=item
+                require(check[0]==fid and 0<=size<=9007199254740991)
+                stamp=dt.isoformat(timespec='seconds')+'Z' if dt else None
+                line(stream,[fid,ids[parent],key,category,role,size,stamp,*check[1:],unknown_by_file.get(i)])
+        with path.with_name('folders.jsonl').open('x',encoding='utf-8',newline='\n') as stream:
+            line(stream,['draems.folders/1',binding,
+                         ['id','parent','depth','listing','direct_files','direct_bytes',
+                          'files','bytes','models','drawings']])
+            for f in ordered:
+                state=listing.folders[f]
+                if f in lower_bounds and state=='Listed':
+                    state='Incomplete below'
+                nums=[None]*6 if f in denied_paths else [*direct[f],*by_folder[f]]
+                line(stream,[ids[f],ids[f.rpartition('/')[0]] if f else None,
+                             f.count('/')+1 if f else 0,state,*nums])
+        return [dict(suffix=k,files=v[0],bytes=v[1]) for k,v in sorted(types.items())]
     emit('workbook',files=root[0],bytes=root[1],folders=len(ids),models=root[2],drawings=root[3])
     def file_rows(only_design):
         for fid,parent,key,category,size,dt,role in items:

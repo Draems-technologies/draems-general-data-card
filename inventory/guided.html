@@ -259,7 +259,7 @@ function showStatus(s){
   add(el('small','Reading approved folders'),el('h1','Measuring your archive'),bar,el('p','Keep the source connected. Large scans can take time.'),button('Cancel scan',async e=>{e.target.disabled=true;await post('cancel').catch(msg)}))
  }
  const p=s.progress
- if(p)$('#progress').textContent=[p.source,({listing:'Listing',reading:'Reading',verifying:'Rechecking',workbook:'Writing inventory',rendering:'Preparing PDF',ready:'Checking reports'})[p.phase],p.files!=null?p.files.toLocaleString('en-US')+' files':'',p.done!=null?p.done.toLocaleString('en-US')+' processed':''].filter(Boolean).join('   /   ')
+ if(p)$('#progress').textContent=[p.source,({listing:'Listing',reading:'Reading',verifying:'Rechecking',records:'Writing file and folder records',ready:'Checking totals'})[p.phase],p.files!=null?p.files.toLocaleString('en-US')+' files':'',p.done!=null?p.done.toLocaleString('en-US')+' processed':''].filter(Boolean).join('   /   ')
  polling=setTimeout(async()=>{try{showStatus(await post('status'))}catch{msg('The local scanner disconnected. Check its window and output folder before trying again.')}},900)
 }
 post('plan').then(async data=>{({plan,questions}=data);answers=questions.declaration_format;showStatus(await post('status'))}).catch(()=>{body.replaceChildren();msg('Use the current private link from the scanner. This window expires after use.')})

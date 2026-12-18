@@ -1,4 +1,4 @@
-Draems General business Data Card 2.2.2
+Draems General business Data Card 3.0.0
 
 The Python scanner, reference files, synthetic report examples, tests and agent procedure are adapted from The General Data Company (TGDC) Data Card 1.6.0.
 Source: https://github.com/The-General-Data-Company/tgdc-skills/releases/tag/tgdc-data-card-v1.6.0
