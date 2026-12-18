@@ -1,6 +1,6 @@
 # Draems Inventory for Windows
 
-The Windows checks use the four public 2.2.2 scanner releases. All records, mailbox messages and permission responses in these checks are fictional. Use a clean checkout and a new test directory.
+The Windows checks use the four public 3.0.0 scanner releases. The browser generates a single workbook and PDF from the structured return. All records, mailbox messages and permission responses in these checks are fictional. Use a clean checkout and a new test directory.
 
 ## Complete assessment in Edge
 
@@ -38,7 +38,7 @@ The signing rehearsal checks an unsigned temporary file catalog against both the
 The desktop and offline pages share most of their bytes. The build recipe contains literal UTF-8 fragments and byte ranges of the versioned public questionnaire. Reconstruction uses verified bytes and checks the final page against the recorded digest. To update the recipe, first update the release pins and build the desktop bundle from the same commit, then run the following with the three reviewed inputs.
 
 ```powershell
-python -I -B portable/edge/package.py --record "Draems-assessment-2.2.2.html" "assessment.html" "Build.json"
+python -I -B portable/edge/package.py --record "Draems-assessment-3.0.0.html" "assessment.html" "Build.json"
 ```
 
 The separate command `python -I -B portable/verify.py` tests all four scanners and the Windows service with a small substitute page and no browser. It exercises permissions, cancellation, cross-folder copies, local lookup and totals. The full Edge journey uses the actual packaged page.

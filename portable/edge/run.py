@@ -69,8 +69,25 @@ def validate(folder, edition="general", method="typed"):
         if z.testzip() is not None:
             raise ValueError('Broken final ZIP.')
         record = json.loads(z.read('Draems assessment.json'))
-        if json.loads(z.read('Source reports/manifest.json'))['plan']['edition'] != edition:
+        scan = json.loads(z.read('Source reports/manifest.json'))
+        if scan['plan']['edition'] != edition or scan['schema'] != 'draems.return/3' or scan['version'] != '3.0.0':
             raise ValueError('Wrong scanner.')
+        total = size = 0
+        for source, _ in scan['plan']['roots']:
+            prefix = 'Source reports/'+source+'/'
+            if any(name.startswith(prefix) and not name.endswith(('.json','.jsonl')) for name in z.namelist()):
+                raise ValueError('Expected structured scan records.')
+            entries = z.read(prefix+'inventory.jsonl').splitlines()
+            folders = z.read(prefix+'folders.jsonl').splitlines()
+            if json.loads(entries[0])[0] != 'draems.inventory/1' or json.loads(folders[0])[0] != 'draems.folders/1':
+                raise ValueError('Missing record headers.')
+            qty = [len(entries)-1, sum(json.loads(entry)[5] for entry in entries[1:])]
+            if json.loads(folders[1])[6:8] != qty:
+                raise ValueError('The root folder disagrees with the file inventory.')
+            total += qty[0]
+            size += qty[1]
+        if (total, size) != (proof['measurements']['files'], proof['measurements']['bytes']):
+            raise ValueError('The row totals disagree with the independent fixture.')
         if record['model_review'] != 'Not run':
             raise ValueError('Only local checks are expected.')
         data = record['observations']
@@ -79,7 +96,7 @@ def validate(folder, edition="general", method="typed"):
         if not {'Draems assessment.pdf', 'Draems inventory.xlsx', 'Draems intake.json', 'SHA256SUMS'}.issubset(z.namelist()):
             raise ValueError('Incomplete documents.')
         for part in z.namelist():
-            if part.lower().endswith(('.json', '.txt')):
+            if part.lower().endswith(('.json', '.jsonl', '.txt')):
                 text = z.read(part).lower()
                 if any(marker in text for marker in (b'/users/', b'/private/tmp/', b'\\\\users\\\\', b'\\\\runneradmin\\\\', b'#session=')):
                     raise ValueError('Local details must not enter the upload.')
