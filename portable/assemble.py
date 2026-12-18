@@ -39,8 +39,9 @@ def source(manifest,cache):
         data=path.read_bytes()
     else:
         url=manifest['url']
-        require(url.startswith(('https://github.com/Draems-technologies/','https://files.pythonhosted.org/','https://releases.astral.sh/')),'Unknown host')
-        with urllib.request.build_opener(HTTPS()).open(url,timeout=120) as conn:
+        require(url.startswith(('https://github.com/Draems-technologies/','https://files.pythonhosted.org/','https://github.com/astral-sh/python-build-standalone/releases/download/')),'Unknown host')
+        request=urllib.request.Request(url,headers={'User-Agent':'Draems-Package-Builder/2.1'})
+        with urllib.request.build_opener(HTTPS()).open(request,timeout=120) as conn:
             data=conn.read(48*1024*1024)
     require(digest(data)==sha,'Download failed integrity check.')
     if not path.exists():
