@@ -1,7 +1,7 @@
 import {stageLabel} from '../src/workflows.mjs'
 import {PDFDocument,StandardFonts,rgb} from 'pdf-lib'
 // Receives only a reconstructed public card and its numeric evidence profile.
-export async function makeReport(card,profile,labels,groups,title='General companies'){
+export async function makeReport(card,profile,labels,groups,title='General companies',selection){
  const pdf=await PDFDocument.create()
  pdf.setTitle(title+' - '+card.code)
  pdf.setAuthor('Draems')
@@ -56,11 +56,44 @@ export async function makeReport(card,profile,labels,groups,title='General compa
   c?[game?'Complete sessions':'Complete cases',c.cases&&!c.overflow?fmt(c.complete)+' of '+fmt(c.cases):c.overflow?'Withheld':'No matches']:
   imported&&card.profile==='cad'?['DWG and DXF',imported.drawings]:card.profile==='cad'&&m.projects?['Project folders',m.projects]:
   ['Formats',inv?.formats?.length]
- const cells=[['Files on disk',inv?.files],r||imported?['Distinct incl. members',r?.digest?.unique??imported?.unique]:['Bytes on disk',inv?.bytes],third]
+ const standalone=!!(selection&&inv?.universal)
+ const cells=[['Files on disk',inv?.files],standalone&&r?[r.digest.unhashed?'Distinct checked files':'Distinct on disk',r.digest.looseUnique]:
+  r||imported?['Distinct incl. members',r?.digest?.unique??imported?.unique]:['Bytes on disk',inv?.bytes],third]
  page.drawRectangle({x:44,y:y-58,width:507,height:66,color:pale})
  cells.forEach(([label,n],i)=>{put(label,55+i*168,y-12,9,bold,accent);put(n,55+i*168,y-40,17,serif)})
  y-=80
- paragraph('File counts describe the selected material. Distinct content counts include successfully read archive members. Confirm permissions separately before sharing.')
+ if(standalone){
+  // There are no provider answers in a one-button scan. Summarise the
+  // measurements directly and keep the survey prompts in the intake flow.
+  const u=inv.universal,d=r?.digest,a=r?.archives,q=u.cadIndex,t=selection.folders
+  paragraph(selection.note)
+  section('Files on disk')
+  if(d)row('Total size in bytes',inv.bytes)
+  row('Selected locations',u.roots.length)
+  row('Folders listed, including selected roots',t.unknown?'Unknown for a file list':t.listed)
+  row('Observed folder denials',t.unknown?(t.denied?'At least '+fmt(t.denied):'Unknown for a file list'):t.denied)
+  row('Protected files counted without reading',t.protectedFiles)
+  if(d){
+   row('Files checked by SHA-256',fmt(d.loose)+' of '+fmt(inv.files))
+   row('Exact copies among checked files',d.loose-d.looseUnique)
+   row('Bytes in these copies',d.looseBytes-d.looseUniqueBytes)
+  }else paragraph('Only file metadata was inventoried. Duplicate checks and archive inspection were not completed.')
+  if(q&&(q.models||q.drawingFiles||q.locks||q.parts||q.assemblies)){
+   section('Engineering files')
+   row('3D models and exchange files',q.models)
+   row('Drawings, including DWG and DXF',q.drawingFiles)
+   if(q.parts+q.assemblies+q.drawings)row('SolidWorks parts / assemblies / drawings',[q.parts,q.assemblies,q.drawings].map(fmt).join(' / '))
+   paragraph('These counts use filename extensions. They exclude likely locks and backups. Geometry and assembly links remain unverified.')
+  }
+  if(r?.mode==='full'&&a.seen){
+   section('Archive contents')
+   row('Fully read / partial / unopened archives',[a.opened-a.partial,a.partial,a.skipped].map(fmt).join(' / '))
+   row('Members counted separately / expanded bytes',fmt(a.members)+' / '+fmt(a.bytes))
+   row('Distinct contents across disk and members',d.unique)
+  }
+  section('Before sharing')
+  paragraph('Confirm the selection, privacy exclusions and rights to share. The Excel inventory replaces names with IDs. File sizes, dates and folder relationships can still identify a project.')
+ }else paragraph('File counts describe the selected material. Distinct content counts include successfully read archive members. Confirm permissions separately before sharing.')
  if(imported){
   section(inv.scanner?'Draems scanner':'Engineering report')
   row('Archive members / bytes',fmt(imported.members)+' / '+fmt(imported.memberBytes))
@@ -90,14 +123,16 @@ export async function makeReport(card,profile,labels,groups,title='General compa
   c.stageHits.forEach((v,i)=>row(stageLabel(c,i)+(game?' / sessions':' / cases'),v))
   paragraph(c.overflow?'Matching exceeded the row limit. Complete totals withheld.':(c.partial?'Partial coverage. ':'')+'Complete requires all stages, a date, an explicit outcome, and enough distinct systems for a single primary ID. Missing conditions may overlap.')
  }
- section('Reported volumes')
- if(!card.volumes.length)paragraph('No separate record volumes were supplied.')
- for(const v of card.volumes)row(v.source+' / '+v.unit,fmt(v.count)+' - '+v.basis)
- if(card.estimates?.files!=null)row('Estimated file count',card.estimates.files)
- if(card.estimates?.amount!=null)row('Estimated storage',card.estimates.amount+' '+card.estimates.unit)
- section('Points to check')
- if(!card.review.length)paragraph('No additional checks were raised by the supplied answers.')
- for(const s of card.review)paragraph('- '+s)
+ if(!standalone){
+  section('Reported volumes')
+  if(!card.volumes.length)paragraph('No separate record volumes were supplied.')
+  for(const v of card.volumes)row(v.source+' / '+v.unit,fmt(v.count)+' - '+v.basis)
+  if(card.estimates?.files!=null)row('Estimated file count',card.estimates.files)
+  if(card.estimates?.amount!=null)row('Estimated storage',card.estimates.amount+' '+card.estimates.unit)
+  section('Points to check')
+  if(!card.review.length)paragraph('No additional checks were raised by the supplied answers.')
+  for(const s of card.review)paragraph('- '+s)
+ }
  for(const group of groups){
   const answered=group.fields.filter(f=>card.answers[f.key])
   if(!answered.length)continue
@@ -109,7 +144,7 @@ export async function makeReport(card,profile,labels,groups,title='General compa
  if(inv){
   paragraph(inv.scope+' / '+inv.source+' / '+inv.asOf+' UTC. '+inv.basis)
   row('Selected files / bytes',fmt(inv.files)+' / '+fmt(inv.bytes))
-  row('Excluded or inaccessible entries',inv.skipped)
+  row(inv.universal?'Observed exclusions and access issues':'Excluded or inaccessible entries',inv.skipped)
   if(r){
    for(const [k,v] of [['Hashed on disk',r.digest.loose],['Unhashed on disk',r.digest.unhashed],['Archive members',r.archives.members],['Expanded bytes',r.archives.bytes],['Exact copies across disk and archives',r.digest.duplicates],['Documents examined',r.documents.analysed],['Documents above limits',r.documents.limited],['Failed document reads',r.documents.failed],['Partial / unopened archives',r.archives.partial+' / '+r.archives.skipped]])row(k,v)
    for(const [key,n] of Object.entries(r.reasons))if(n)row('Inspection exception / '+key,n)

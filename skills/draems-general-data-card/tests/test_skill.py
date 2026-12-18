@@ -88,7 +88,7 @@ class SkillTests(unittest.TestCase):
         else:
             self.assertEqual(ROOT.name, 'draems-general-data-card')
         self.assertTrue((ROOT / 'LICENSE.txt').is_file())
-        self.assertIn('  version: "2.1.0"', text)
+        self.assertIn('  version: "2.2.0"', text)
         self.assertEqual(len([line for line in text.splitlines() if re.match(r'^\d\. \*\*', line)]), 8)
         for name in ('references/format-spec.md', 'references/privacy.md', 'references/field-guide.md'):
             self.assertIn(name, text)

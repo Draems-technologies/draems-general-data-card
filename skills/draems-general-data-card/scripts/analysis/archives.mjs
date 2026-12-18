@@ -50,7 +50,7 @@ const view=data=>new DataView(data.buffer,data.byteOffset,data.byteLength)
 const u16=(v,p)=>v.getUint16(p,true)
 const u32=(v,p)=>v.getUint32(p,true)
 const u64=(v,p)=>{const n=Number(v.getBigUint64(p,true));requireSafe(Number.isSafeInteger(n),'limited');return n}
-export async function* zipEntries(file,limit=bounds.entries,ratio=bounds.ratio){
+export async function* zipEntries(file,limit=bounds.entries,ratio=bounds.ratio,strict=false){
  const tail=await portion(file,Math.max(0,file.size-65557)),v=view(tail)
  let e=tail.length-22
  while(e>=0&&(u32(v,e)!==0x06054b50||e+22+u16(v,e+20)!==tail.length))e--
@@ -69,7 +69,8 @@ export async function* zipEntries(file,limit=bounds.entries,ratio=bounds.ratio){
  requireSafe(count<=limit&&size<=bounds.central,'limited')
  pos+=disks[u16(v,e+6)]
  const central=await portion(file,pos,pos+size),c=view(central)
- let p=0
+ let p=0,nextLocal=0
+ if(strict)requireSafe(!file.disks&&u16(v,e+20)===0&&pos+size===file.size-22)
  for(let i=0;i<count;i++){
   requireSafe(u32(c,p)===0x02014b50)
   const flags=u16(c,p+8),method=u16(c,p+10),crc=u32(c,p+16),attr=u32(c,p+38)
@@ -93,23 +94,57 @@ export async function* zipEntries(file,limit=bounds.entries,ratio=bounds.ratio){
   const name=new TextDecoder().decode(raw).replaceAll('\\','/').replace(/^(?:\.\/)+/,'')
   p=end+comment
   const mode=(attr>>>16)&0xf000
+  const descriptor=strict==='streamed-workbook'
+  if(strict){
+   requireSafe(name===new TextDecoder('utf-8',{fatal:true}).decode(raw)&&safeMember(name)&&!name.endsWith('/')&&mode!==0x4000)
+   requireSafe((descriptor?flags===12&&method===8:(flags&~0x800)===0)&&local===nextLocal&&comment===0&&extLength===0)
+   nextLocal=local+30+nameLength+packed+(descriptor?16:0)
+   if(descriptor){
+    // The workbook writer streams deflated parts with signed data descriptors.
+    // Verify their actual CRC and sizes against the central directory.
+    const tail=view(await portion(file,nextLocal-16,nextLocal))
+    requireSafe(u32(tail,0)===0x08074b50&&u32(tail,4)===crc&&u32(tail,8)===packed&&u32(tail,12)===length)
+   }
+  }
   if(name.endsWith('/')||mode===0x4000)continue
   const reason=mode&&mode!==0x8000?'blocked':flags&1?'encrypted':![0,8].includes(method)?'unsupported':null
-  yield {name,length,reason,async read(max){
+  async function offsetFor(max){
    if(reason)throw fault(reason)
    requireSafe(length<=max&&packed<=max+65536&&length<=Math.max(1,packed)*ratio,'limited')
    const record=view(await portion(file,local,local+30))
    requireSafe(u32(record,0)===0x04034b50&&u16(record,8)===method&&u16(record,26)===nameLength&&!(u16(record,6)&1))
+   if(strict)requireSafe(u16(record,6)===flags&&u16(record,28)===0&&u32(record,14)===(descriptor?0:crc)&&u32(record,18)===(descriptor?0:packed)&&u32(record,22)===(descriptor?0:length))
    const localName=await portion(file,local+30,local+30+nameLength)
    requireSafe(raw.every((b,j)=>b===localName[j]))
    const offset=local+30+nameLength+u16(record,28)
    requireSafe(offset+packed<=pos)
+   return offset
+  }
+  yield {name,length,reason,async *chunks(max){
+   const offset=await offsetFor(max)
+   let stream=file.slice(offset,offset+packed).stream(),checksum=0xffffffff,received=0
+   if(method===8)stream=stream.pipeThrough(new DecompressionStream('deflate-raw'))
+   const reader=stream.getReader()
+   try{
+    for(;;){
+     const {value,done}=await reader.read()
+     if(done)break
+     received+=value.length
+     requireSafe(received<=length,'limited')
+     for(const b of value)checksum=crcTable[(checksum^b)&255]^(checksum>>>8)
+     yield value
+    }
+   }finally{await reader.cancel().catch(()=>{})}
+   requireSafe(received===length&&((~checksum)>>>0)===crc)
+  },async read(max){
+   const offset=await offsetFor(max)
    const data=await portion(file,offset,offset+packed)
    const out=method===0?data:await expand(data,'deflate-raw',length)
    requireSafe(out.length===length&&crc32(out)===crc)
    return out
   }}
  }
+ if(strict)requireSafe(p===size&&nextLocal===pos)
 }
 let library
 async function* otherEntries(file,wasm,remaining){

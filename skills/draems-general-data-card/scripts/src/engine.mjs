@@ -83,6 +83,8 @@ export function localInventory(profile,source=scanSources[0]){
 // format register. Never transport raw answers, source names or arbitrary keys.
 const scannerSource='Draems scanner'
 const scannerKeys=['files','bytes','members','memberBytes','hashed','unique','unreadable','limited','opened','partial','unopened','omitted']
+const desktopFields='folders empty denied folderErrors unavailable changes unchecked distinct protected offline models drawings'.split(' ')
+export const desktopGap=d=>!!(d&&(d.denied||d.folderErrors||d.unavailable||d.changes))
 function scannerTotals(profile,raw,files,bytes){
  const summary={}
  check(raw?.profile===profile.id,'The report belongs to a different edition.')
@@ -96,32 +98,62 @@ function scannerTotals(profile,raw,files,bytes){
        (!t.memberBytes||t.members>0)&&(profile.id!=='cad'||(t.mailDrawings<=t.drawings&&t.drawings-t.mailDrawings<=t.files))&&
        t.partial<=t.opened&&t.unreadable<=files&&t.limited<=files,
        'The scan totals do not reconcile.')
+ if(raw.desktop!==undefined){
+  const d={}
+  check(raw.desktop?.schema==='draems.desktop/1','Choose a supported desktop report.')
+  for(const key of desktopFields){
+   check(integer(raw.desktop[key]),'Invalid desktop measurement.')
+   d[key]=raw.desktop[key]
+  }
+  check(d.empty+d.denied+d.folderErrors<=d.folders+1&&d.models+d.drawings<=files&&
+        d.distinct<=files-d.unchecked&&d.distinct<=t.unique&&d.protected+d.offline<=d.unchecked&&
+        t.hashed>=files-d.unchecked&&t.hashed<=files-d.unchecked+t.members&&
+        t.unique<=d.distinct+t.hashed-(files-d.unchecked)&&(files===d.unchecked||d.distinct>0),
+        'Desktop checks do not reconcile with the scanner.')
+  t.desktop={schema:'draems.desktop/1',...d}
+ }
  return {profile:profile.id,...summary}
 }
 function importScan(profile,raw){
  const x=raw.draems,t=raw.totals,m=raw.methodology,a=m?.archives
- check(x?.schema==='draems.archive/1.0'&&x.profile===profile.id,
+ const desktop=x?.desktop
+ check(x?.schema==='draems.archive/1.0'&&(desktop!==undefined?
+       (x.profile==='general'||x.profile===profile.id)&&desktop?.schema==='draems.desktop/1':x.profile===profile.id),
        'Open the scanner report in the matching Draems edition.')
  check(m?.hash==='sha256'&&a&&t&&raw.parts&&a.not_opened&&typeof a.not_opened==='object'&&!Array.isArray(a.not_opened),
        'Choose a complete scanner specification.')
  const sum=list=>list.reduce((v,n)=>{check(integer(n)&&integer(v+n));return v+n},0)
  const skipped=sum([m.hidden_entries,m.credential_folders,m.symlinks,m.special_files,m.unreadable_folders])
  const members=raw.parts.archive_contents
- const scanner={profile:x.profile,files:t.files,bytes:t.bytes,members:members?.files??0,memberBytes:members?.bytes??0,
+ const scanner={profile:profile.id,files:t.files,bytes:t.bytes,members:members?.files??0,memberBytes:members?.bytes??0,
   hashed:t.hashed_files,unique:t.unique_contents,unreadable:m.unreadable_files,limited:m.time_limited_files,
   opened:a.opened,partial:a.partly_readable,unopened:sum(Object.values(a.not_opened)),omitted:a.members_not_extracted,
   drawings:Object.hasOwn(raw,'cad')?raw.cad?.total:0,mailDrawings:Object.hasOwn(raw,'cad')?raw.cad?.mail:0}
  const result=readInventory(profile,{source:scannerSource,scope:'Selected files only',skipped,
    asOf:x.asOf,formats:x.formats,years:x.years,scanner})
  check(result.files===t.held_files&&result.bytes===t.held_bytes,'The on-disk summary disagrees with the scan.')
+ if(desktop){
+  // Only a desktop export has a separate expanded disk table. The legacy
+  // edition summary above must also validate before the expanded import.
+  const expanded=readInventory(profile,{...result,formats:desktop.formats,scanner:{...scanner,desktop}})
+  const d=expanded.scanner.desktop
+  check(d.denied<=m.unreadable_folders&&m.unreadable_folders<=d.denied+d.folderErrors,
+    'Desktop folder counts disagree with the native listing.')
+  return expanded
+ }
  return result
 }
 export function scannerFacts(t){
+ const d=t.desktop
  return [['Files including archive members',t.files],['Archive members',t.members],['Bytes inside archives',t.memberBytes],
   ['Hashed, including members',t.hashed],['Distinct file contents',t.unique],['Exact copies',t.hashed-t.unique],
   ['Unreadable files',t.unreadable],['Time-limited files',t.limited],['Opened archives',t.opened],
   ['Partly read archives',t.partial],['Unopened archives',t.unopened],['Unextracted members',t.omitted],
-  ...(t.profile==='cad'?[['DWG and DXF occurrences',t.drawings],['Of which in email',t.mailDrawings]]:[])].map(([label,v])=>[label,v.toLocaleString('en-US')])
+  ...(t.profile==='cad'?[['DWG and DXF occurrences',t.drawings],['Of which in email',t.mailDrawings]]:[]),
+  ...(d?[['Subfolders encountered',d.folders],['Empty folders',d.empty],['Denied folders',d.denied],['Other folder errors',d.folderErrors],
+   ['Unreadable entries',d.unavailable],['Changes on second listing',d.changes],['3D models on disk',d.models],
+   ['Drawings on disk',d.drawings],['Distinct checked files on disk',d.distinct],['Files without a checksum',d.unchecked],
+   ['Protected files counted only',d.protected],['Online-only files counted only',d.offline]]:[])].map(([label,v])=>[label,v.toLocaleString('en-US')])
 }
 export function readInventory(profile,raw){
  check(raw&&(scanSources.includes(raw.source)||raw.source===scannerSource||profile.reportSource&&raw.source===profile.reportSource)&&fileScopes.includes(raw.scope)&&integer(raw.skipped),'Check the inventory method, coverage and skipped count.')
@@ -148,6 +180,8 @@ export function readInventory(profile,raw){
  if(raw.source===scannerSource){
   check(!raw.inspection&&!raw.cadReport)
   result.scanner=scannerTotals(profile,raw.scanner,f.files,f.bytes)
+  check(result.scope!=='Whole dataset reported'||!desktopGap(result.scanner.desktop),
+        'Use a subset when the desktop scanner reports access problems or changes.')
   result.basis='Draems scanner. Files, bytes and UTC modification years cover the on-disk selection. Hash totals include readable archive members. Business dates and permissions require separate confirmation.'
  }
  if(profile.reportSource&&raw.source===profile.reportSource){
@@ -230,7 +264,7 @@ export function readCard(profile,review,json){
   const code=prefix+'-'+crypto.getRandomValues(new Uint32Array(1))[0].toString(16).padStart(8,'0').toUpperCase()
   return cardSpec(profile,review,{code,inventory,volumes:[]})
  }
- if(profile.importReport&&['draems.format-spec/1.0','tgdc-format-spec/1.0'].includes(json?.schema)){
+ if(profile.importReport&&json?.schema==='tgdc-format-spec/1.0'){
   const code='CAD-'+crypto.getRandomValues(new Uint32Array(1))[0].toString(16).padStart(8,'0').toUpperCase()
   const inventory=profile.importReport(json,formatMap(profile))
   return cardSpec(profile,review,{code,inventory,volumes:[]})
