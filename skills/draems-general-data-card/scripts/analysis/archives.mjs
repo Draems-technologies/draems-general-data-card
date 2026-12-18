@@ -120,7 +120,7 @@ export async function* zipEntries(file,limit=bounds.entries,ratio=bounds.ratio,s
    requireSafe(offset+packed<=pos)
    return offset
   }
-  yield {name,length,reason,async *chunks(max){
+  yield {name,length,method,reason,async *chunks(max){
    const offset=await offsetFor(max)
    let stream=file.slice(offset,offset+packed).stream(),checksum=0xffffffff,received=0
    if(method===8)stream=stream.pipeThrough(new DecompressionStream('deflate-raw'))

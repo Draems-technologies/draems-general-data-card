@@ -220,7 +220,7 @@ function showStatus(s){
   notifyMain('saved')
   try{sessionStorage.removeItem('window')}catch{}
   body.replaceChildren()
-  add(el('small','Inventory complete'),el('h1','Return to the questionnaire'),el('p','In Import, choose the ZIP saved in your output folder. Keep the ZIP together.'),el('div',s.name,'readout'),el('p','Review the measurements and any gaps before sharing. You can close this window.'))
+  add(el('small','Inventory complete'),el('h1','Return to the questionnaire'),el('p','In step 3, choose the original ZIP saved in your output folder. Do not unzip or re-compress it.'),el('div',s.name,'readout'),el('p','Review the measurements and any gaps before sharing. You can close this window.'))
   if(s.lookup){
    const select=el('select'),id=el('input'),result=el('div','','readout'),form=el('form')
    form.autocomplete='off'

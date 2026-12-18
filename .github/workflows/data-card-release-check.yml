@@ -20,8 +20,19 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.event.release.tag_name }}
         run: |
-          gh release download ${TAG:+"$TAG"} --repo "$GITHUB_REPOSITORY" --pattern 'SHA256SUMS' --pattern '*.zip' --pattern '*.tar.gz'
+          gh release download ${TAG:+"$TAG"} --repo "$GITHUB_REPOSITORY" --pattern 'SHA256SUMS' --pattern '*.zip' --pattern '*.tar.gz' --pattern 'Draems-assessment*.html'
           sha256sum --check SHA256SUMS
+          shopt -s nullglob
+          pages=(Draems-assessment*.html)
+          test "${#pages[@]}" -eq 1
+          page="${pages[0]}"
+          version="${page#Draems-assessment-}"
+          version="${version%.html}"
+          test -z "$TAG" || test "$TAG" = "${GITHUB_REPOSITORY#*/}-v$version"
+          grep -Fq "  $page" SHA256SUMS
+          grep -Fq "Inventory $version</span>" "$page"
+          scanner=$(sha256sum draems-*-inventory.zip | cut -d' ' -f1)
+          grep -Fq "$scanner" "$page"
           tar -xzf draems-general-data-card-v*.tar.gz
           python -m zipfile -e draems-general.zip website
           cmp website/index.html draems-general-data-card/assets/index.html

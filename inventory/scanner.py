@@ -18,7 +18,7 @@ from zipfile import ZipFile, ZIP_DEFLATED, ZIP_STORED
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE))
 from native_publish import publish_new
-VERSION='2.2.0'
+VERSION='2.2.1'
 EDITION=json.loads((HERE/'collection.json').read_text(encoding='utf-8'))['edition']
 SOURCES=re.compile(r'(B(?:0[1-9]|1[0-5])|S0[1-6])(?:-[2-9]|-[1-9]\d)?')
 MEMBERS=('Draems Data Card.pdf','Inventory.xlsx','spec.json','profile.json','Format overview.json')
@@ -100,20 +100,31 @@ def validate(req,data,target):
         check(Path(row['path']).is_absolute(),'Use an absolute local path for '+key+'.')
         sources[key]=Path(row['path'])
         replies[key]=answers
-    check(target.is_absolute() and '..' not in target.parts and target.suffix.lower()=='.zip' and not target.is_symlink() and not target.exists(),
+    check(target.is_absolute() and '..' not in target.parts and target.suffix.lower()=='.zip',
           'Choose a new ZIP in an existing local directory outside the selected folders.')
     import stat
-    def no_links(path):
+    def no_links(path,label):
         # Reject the source itself and linked ancestors before dispatching.
-        check('..' not in path.parts,'Select a folder directly, without parent path components.')
-        for part in reversed([path,*path.parents]):
-            info=part.stat(follow_symlinks=False)
-            check(stat.S_ISDIR(info.st_mode) and not getattr(info,'st_file_attributes',0)&0x400,
-                  'Choose actual local directories without aliases, junctions or symbolic links.')
-        return path.resolve(strict=True)
-    out=no_links(target.parent)
+        # Use only the approved source code in errors, never a private path.
+        check('..' not in path.parts,'Select the '+label+' directly, without parent path components.')
+        try:
+            for part in reversed([path,*path.parents]):
+                info=part.stat(follow_symlinks=False)
+                check(stat.S_ISDIR(info.st_mode) and not getattr(info,'st_file_attributes',0)&0x400,
+                      'Choose an actual directory for the '+label+', without aliases, junctions or symbolic links.')
+            return path.resolve(strict=True)
+        except FileNotFoundError:
+            raise Invalid('The '+label+' does not exist. Check the location or reconnect the drive.') from None
+        except NotADirectoryError:
+            raise Invalid('The '+label+' must be a directory.') from None
+        except PermissionError:
+            raise Invalid('Access to the '+label+' was denied. Check folder permissions.') from None
+        except OSError:
+            raise Invalid('The '+label+' could not be opened. Check the location and drive.') from None
+    out=no_links(target.parent,'output folder')
+    check(not target.is_symlink() and not target.exists(),'Choose a new ZIP name in the output folder. An existing file cannot be replaced.')
     for k,value in list(sources.items()):
-        r=no_links(value)
+        r=no_links(value,'source folder for '+k)
         check(r!=Path(r.anchor) and not out.is_relative_to(r) and not HERE.is_relative_to(r)
               and not r.is_relative_to(HERE) and not out.is_relative_to(HERE),
               'Keep the scanner and output folder separate from the files. Check '+k+'.')
@@ -279,7 +290,7 @@ def package(req,sources,replies,output,notify=None,stop=None,review=None,lookup=
             check(review(reviewed),'Selection discarded. Choose the correct folders and scan again.')
         check(not stop or not stop.is_set(),'Cancelled. No partial ZIP was saved.')
         publish_new(result,output)
-    print('Draems report ready. Review the ZIP before importing it into the same questionnaire.')
+    print('Draems report ready. In step 3 of the same questionnaire, select the original ZIP saved by the scanner. Do not unzip or re-compress it.')
 
 def main():
     os.umask(0o077)

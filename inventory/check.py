@@ -119,7 +119,17 @@ def test():
         submit(2)
         require(not target.exists(),'Overlap accepted.')
         rows['S01']['path']=value
-        submit(0)
+        rows['S01']['path']=str(d/'private-name-missing')
+        missing=submit(2)
+        require('source folder for S01 does not exist' in missing and 'Checking ' not in missing,'Missing source was not identified before scanning.')
+        rows['S01']['path']=value
+        original=target
+        target=d/'private-name-no-output'/'return.zip'
+        missing=submit(2)
+        require('output folder does not exist' in missing and 'Checking ' not in missing,'Missing output folder was not identified before scanning.')
+        require(not target.parent.exists() and not original.exists(),'A failed selection created a directory or a result.')
+        target=original
+        require('Do not unzip or re-compress' in submit(0),'The success message must explain how to import the original ZIP.')
         with ZipFile(target) as z:
             require(z.testzip() is None and len(z.namelist())==13,'Partial or broken ZIP.')
             receipt=json.loads(z.read('manifest.json'))

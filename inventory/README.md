@@ -8,7 +8,9 @@ Use the scan prompt issued by your Draems questionnaire. Choose the same collect
 2. Check that the source codes match your questionnaire. When launched directly, the assessment can pass source names and expected amounts to its paired window on this computer. If needed, use **Show my source names** to open your saved draft there. The draft stays in the browser. Confirm each folder and every permission yourself.
 3. Confirm permission. Exclude protected health information and regulated payment card data before scanning. For Bio, use only approved, de-identified material. If a mailbox is missing, update Email in the questionnaire and get a new prompt.
 4. Choose one disjoint local directory per listed source. Use additional source rows for separate folders. Map an export already under another folder as included. Explain what you exported, what was left out and which mailbox roles are represented. Choose a separate folder for the result.
-5. Check every source against its file count, byte count and dates. Correct a swapped folder before saving. Keep the return ZIP intact. Open Import in the original questionnaire to review it.
+5. Check each source against its file count, byte count and dates. Correct a swapped folder before saving. In step 3 of the same questionnaire, choose the original ZIP saved by the scanner. Do not unzip or re-compress it.
+
+If you opened a copy to inspect the files, select the original ZIP from the output folder. The final report ZIP is for handover after review. Keep both files private.
 
 For private spot checks, opt into the temporary file lookup before selecting folders. After scanning, use the source code and file ID in the local window. The relative path is held in memory and omitted from reports. Clear the lookup when finished. It expires after 15 minutes. Protected filenames remain unavailable.
 
