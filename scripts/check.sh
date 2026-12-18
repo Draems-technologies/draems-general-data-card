@@ -3,6 +3,9 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 py="${PYTHON:-python3}"
 "$py" .github/repo_guard.py
+if [[ "${RUNNER_OS:-}" == Windows ]]; then
+  "$py" -I -B portable/verify.py
+fi
 if [[ -z "${DRAEMS_PYTHON:-}" ]]; then
   "$py" -m venv .venv
   DRAEMS_PYTHON="$PWD/.venv/bin/python"
