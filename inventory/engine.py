@@ -164,8 +164,11 @@ def run(source,target,workers,show_issues,checked_files=None):
             state['checks']=read_checks(db,entries,issue)
             if checked_files is not None:
                 # Optional local-only aggregation across disjoint sources.
-                checked_files(((digest,size) for size,body in db.execute('SELECT size,result FROM files')
-                              if (digest:=json.loads(body).get('sha'))),entries)
+                # Preserve the workbook's order, even when workers finish out
+                # of order. Unchecked files stay in the gross inventory.
+                hashes={i:json.loads(body).get('sha') for i,body in db.execute('SELECT id,result FROM files')}
+                checked_files(((hashes.pop(e.id),e.size) for e in entries),entries)
+                require(not hashes)
             changes=listing.verify(roots)
             state['changes']=changes
             spec['draems']=summarize(entries,data['generated_at'])

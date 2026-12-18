@@ -16,7 +16,7 @@ import uuid
 from zipfile import ZipFile, ZIP_DEFLATED, ZIP_STORED
 
 HERE=Path(__file__).resolve().parent
-VERSION='2.0.0'
+VERSION='2.1.0'
 EDITION=json.loads((HERE/'collection.json').read_text(encoding='utf-8'))['edition']
 SOURCES=re.compile(r'(B(?:0[1-9]|1[0-5])|S0[1-6])(?:-[2-9]|-[1-9]\d)?')
 MEMBERS=('Draems Data Card.pdf','Inventory.xlsx','spec.json','profile.json','Format overview.json')
@@ -135,15 +135,39 @@ def measure(source,target,handoff,allow_lookup):
     sys.addaudithook(engine.offline_guard)
     signal.signal(signal.SIGTERM,engine.stop)
     def aggregate(pairs,entries):
+        from native_book import describe
+        # A local, short-lived index joins checked contents. Only aggregate
+        # counts and bytes by source, safe extension and category leave it.
         stored=0
-        def values():
-            nonlocal stored
-            for h,size in pairs:
-                stored+=size
-                yield bytes.fromhex(h),size,target.stem
+        buckets={}
+        code=target.stem
         with closing(sqlite3.connect(handoff)) as db,db:
-            db.execute('CREATE TABLE IF NOT EXISTS hashes(d BLOB PRIMARY KEY, size INTEGER, first_source TEXT, n INTEGER) WITHOUT ROWID')
-            db.executemany('INSERT INTO hashes VALUES(?,?,?,1) ON CONFLICT(d) DO UPDATE SET n=n+1',values())
+            db.execute('CREATE TABLE IF NOT EXISTS hashes(d BLOB PRIMARY KEY, size INTEGER, first_source TEXT, first_type TEXT, last_source TEXT, n INTEGER) WITHOUT ROWID')
+            db.execute('CREATE TABLE IF NOT EXISTS allocation(source TEXT, ext TEXT, category TEXT, treatment TEXT, earlier TEXT, earlier_type TEXT, files INTEGER, amount INTEGER)')
+            for entry,(digest,size) in zip(entries,pairs,strict=True):
+                ext,category,_=describe(entry)
+                prior=original=''
+                if not digest:
+                    treatment='unchecked'
+                else:
+                    stored+=size
+                    key=bytes.fromhex(digest)
+                    old=db.execute('SELECT size,first_source,first_type,last_source FROM hashes WHERE d=?',(key,)).fetchone()
+                    if old is None:
+                        treatment='distinct'
+                        db.execute('INSERT INTO hashes VALUES(?,?,?,?,?,1)',(key,size,code,ext,code))
+                    else:
+                        check(old[0]==size,'A checked size changed. Please rescan.')
+                        if old[3]==code:
+                            treatment='within'
+                        else:
+                            treatment='across'
+                            prior,original=old[1:3]
+                        db.execute('UPDATE hashes SET last_source=?,n=n+1 WHERE d=?',(code,key))
+                group=buckets.setdefault((code,ext,category,treatment,prior,original),[0,0])
+                group[0]+=1
+                group[1]+=size
+            db.executemany('INSERT INTO allocation VALUES(?,?,?,?,?,?,?,?)',((*k,*v) for k,v in sorted(buckets.items())))
             db.execute('CREATE TABLE IF NOT EXISTS contributions(source TEXT PRIMARY KEY, checked_bytes INTEGER) WITHOUT ROWID')
             db.execute('INSERT INTO contributions VALUES(?,?)',(target.stem,stored))
         # Only the opted-in, local guided window can request these names.
@@ -163,11 +187,17 @@ def global_counts(path,files,size,within):
                  for key,value in db.execute('SELECT source,checked_bytes FROM contributions')}
         for key,n,value in db.execute('SELECT first_source,COUNT(*),SUM(size) FROM hashes GROUP BY first_source'):
             amounts[key].update(distinct=n,distinct_bytes=value)
+        rows=db.execute('SELECT source,ext,category,treatment,earlier,earlier_type,files,amount FROM allocation ORDER BY rowid').fetchall()
+        check(sum(r[6] for r in rows)==files and sum(r[7] for r in rows)==size and
+              sum(r[6] for r in rows if r[3]=='distinct')==distinct and
+              sum(r[7] for r in rows if r[3]=='distinct')==unique_bytes and
+              sum(r[6] for r in rows if r[3]=='within')==within,
+              'Content allocation differs from the measured totals. No result was saved.')
     check(distinct<=hashed<=files and unique_bytes<=checked_bytes<=size and within<=hashed-distinct,
           'The combined content counts did not reconcile. Please rescan.')
     return {'files':files,'bytes':size,'hashed':hashed,'checked_bytes':checked_bytes,
             'distinct':distinct,'distinct_bytes':unique_bytes,'unchecked':files-hashed,
-            'within_copies':within,'across_copies':hashed-distinct-within},amounts
+            'within_copies':within,'across_copies':hashed-distinct-within},amounts,rows
 def package(req,sources,replies,output,notify=None,stop=None,review=None,lookup=None):
     # All source processing happens in a separate, isolated reader process.
     # No names or file digests are relayed through the progress log.
@@ -234,7 +264,10 @@ def package(req,sources,replies,output,notify=None,stop=None,review=None,lookup=
                     for name in MEMBERS:
                         add(code+'/'+name,batch.read(name))
                 target.unlink()
-            manifest['on_disk'],manifest['contributions']=global_counts(index,files,size,within)
+            manifest['on_disk'],manifest['contributions'],groups=global_counts(index,files,size,within)
+            add('content.json',clean_bytes({'schema':'draems.content/1',
+                'columns':['source','extension','category','treatment','first_source','first_extension','files','bytes'],
+                'rows':groups}))
             z.writestr('manifest.json',clean_bytes(manifest))
         with ZipFile(result) as checked:
             check(not checked.testzip(),'The ZIP could not be verified.')

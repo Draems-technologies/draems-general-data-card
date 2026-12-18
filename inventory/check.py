@@ -44,6 +44,7 @@ def test():
             folder.mkdir()
             (folder/'empty').mkdir()
             (folder/'private-name.step').write_bytes(b'synthetic')
+            (folder/'second-private-name.step').write_bytes(b'synthetic')
             (folder/'private-name.unlistedtype').write_bytes(b'other')
             with ZipFile(folder/'test.zip','w') as archive:
                 archive.writestr('entry.txt',b'synthetic')
@@ -61,12 +62,19 @@ def test():
         rows['S01']['path']=value
         submit(0)
         with ZipFile(target) as z:
-            require(z.testzip() is None and len(z.namelist())==12,'Partial or broken ZIP.')
+            require(z.testzip() is None and len(z.namelist())==13,'Partial or broken ZIP.')
             receipt=json.loads(z.read('manifest.json'))
             totals=receipt['on_disk']
             require(receipt['contributions']['B04']['distinct']==3 and receipt['contributions']['S01']['distinct']<=1,'First-source attribution failed.')
-            require(totals['files']==6 and totals['across_copies']>=2 and totals['unchecked']==0,'Cross-system reconciliation failed.')
-            require(receipt['plan']==plan and len(receipt['parts'])==11,'Receipt does not match request.')
+            require(totals['files']==8 and totals['across_copies']>=2 and totals['within_copies']==2 and totals['unchecked']==0,'Cross-system reconciliation failed.')
+            require(receipt['plan']==plan and len(receipt['parts'])==12,'Receipt does not match request.')
+            groups=json.loads(z.read('content.json'))
+            require(groups['schema']=='draems.content/1' and sum(row[6] for row in groups['rows'])==8,'Incomplete allocation.')
+            require(sum(r[6] for r in groups['rows'] if r[3]=='within')==2,'Copies within a folder differ.')
+            require(sum(r[6] for r in groups['rows'] if r[3]=='across')==totals['across_copies'],'Different cross-source copies.')
+            require(any(r[0]=='S01' and r[1]=='step' and r[3]=='across' and r[4:6]==['B04','step'] for r in groups['rows']),'Missing format attribution.')
+            payload=json.dumps(groups)
+            require('private-name' not in payload and 'unlistedtype' not in payload and hashlib.sha256(b'synthetic').hexdigest() not in payload,'Private identifiers in allocation.')
             for name,part in receipt['parts'].items():
                 data=z.read(name)
                 require(len(data)==part['bytes'] and hashlib.sha256(data).hexdigest()==part['sha256'],'Unverified part.')
@@ -75,7 +83,7 @@ def test():
             for key in rows:
                 spec=json.loads(z.read(key+'/spec.json'))
                 require(spec['schema']=='draems.format-spec/1.0' and spec['draems']['profile']==edition,'Edition mismatch.')
-                require(spec['totals']['held_files']==3 and spec['totals']['files']==4,'Incomplete file listing.')
+                require(spec['totals']['held_files']==4 and spec['totals']['files']==5,'Incomplete file listing.')
                 require(z.read(key+'/Inventory.xlsx').startswith(b'PK') and z.read(key+'/Draems Data Card.pdf').startswith(b'%PDF-'),'Missing documents.')
         before=hashlib.sha256(target.read_bytes()).digest()
         submit(2)

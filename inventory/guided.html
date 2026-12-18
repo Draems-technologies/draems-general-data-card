@@ -123,7 +123,7 @@ function screen(){
    form.append(label,field)
   }
  }else{
-  add(el('h1','Save the return ZIP'),el('p','Choose a folder outside the selected sources. The report includes a PDF, an Excel inventory and three measurement files for each source, plus your technical answers and a receipt.'))
+  add(el('h1','Save the return ZIP'),el('p','Choose a folder outside the selected sources. Each source gets a PDF, an Excel inventory and three measurement files. The ZIP also contains your technical answers, combined copy counts and a receipt.'))
   folder(form,'Save to',out,v=>out=v)
   add(el('p','Keep this window open during the scan. You can cancel before the ZIP is saved.'))
  }
