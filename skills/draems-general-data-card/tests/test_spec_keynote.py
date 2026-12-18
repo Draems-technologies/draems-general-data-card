@@ -73,7 +73,8 @@ class WalkTests(unittest.TestCase):
         self.assertEqual({count for _, count in calls}, {4})
 
     def test_the_run_counts_a_keynote_as_a_presentation_and_a_key_as_a_credential_file(self):
-        spec = formatspec.run_spec([self.data], self.base / 'out', workers=1, tools={}, report_date=NOW, log=open(os.devnull, 'w'))
+        with open(os.devnull, 'w') as sink:
+            spec = formatspec.run_spec([self.data], self.base / 'out', workers=1, tools={}, report_date=NOW, log=sink)
         rows = {row['name']: row for row in spec['categories']}
         self.assertEqual((rows[T.PRESENTATIONS]['files'], rows[T.PRESENTATIONS]['formats']), (2, ['key']))
         self.assertEqual(rows[T.CREDENTIALS]['files'], 4)                   # server.key, empty.key, password list.key, cert.pem

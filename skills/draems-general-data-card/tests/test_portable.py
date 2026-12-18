@@ -1,5 +1,6 @@
 """The same results on Windows, macOS and Linux: links of every kind, hidden files, long paths, pinned output folders, archive
 member names outside ASCII and the cleanup of temporary data."""
+import io
 import os
 import shutil
 import subprocess
@@ -21,7 +22,7 @@ import spec_archives
 import spec_samples as S
 
 NOW = datetime(2026, 11, 5)
-LOG = open(os.devnull, 'w')
+LOG = io.StringIO()
 SEVEN = shutil.which('7zz') or shutil.which('7z') or portable.windows_seven_zip()
 
 

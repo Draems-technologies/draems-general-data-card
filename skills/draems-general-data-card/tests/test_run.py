@@ -27,7 +27,7 @@ import spec_fixture as F
 import spec_samples as S
 from pypdf import PdfReader
 
-LOG = open(os.devnull, 'w')
+LOG = io.StringIO()
 
 
 def cli(*arguments, cwd=None):

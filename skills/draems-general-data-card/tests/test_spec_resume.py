@@ -22,7 +22,7 @@ import spec_fixture as F
 import spec_samples as S
 
 NOW = datetime(2026, 10, 25)
-LOG = open(os.devnull, 'w')
+LOG = io.StringIO()
 
 
 def run(sources, out, config=None, **kwargs):

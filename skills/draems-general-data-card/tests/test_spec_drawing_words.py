@@ -1,5 +1,5 @@
 """Default drawing and schematic words in the languages of common archives, and the partner words that replace them."""
-import os
+import io
 import sys
 import tempfile
 import unittest
@@ -13,7 +13,7 @@ import formatspec
 import spec_aggregate as A
 import spec_samples as S
 
-LOG = open(os.devnull, 'w')
+LOG = io.StringIO()
 NOW = datetime(2026, 10, 25)
 ROMANIAN = ['Plansa A-03 fatada nord.pdf', 'Plan de situatie.pdf', 'Plan de situație.pdf', 'Planșa 2.pdf', 'Secțiune transversală.pdf',
             'Detaliu fundatie.pdf', 'Fațadă sud.pdf', 'Releveu teren.pdf', 'Schiță amplasare.pdf', 'Desene execuție.pdf', 'Plan parter.pdf']

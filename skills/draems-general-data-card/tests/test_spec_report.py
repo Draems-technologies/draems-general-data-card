@@ -2,7 +2,7 @@
 """The two-part PDF: card pages, then the data format specification built from spec.json only."""
 import copy
 import json
-import os
+import io
 import re
 import sys
 import tempfile
@@ -21,7 +21,7 @@ import report
 import spec_fixture as F
 import spec_taxonomy as T
 
-LOG = open(os.devnull, 'w')
+LOG = io.StringIO()
 TITLES = ['Summary', 'Content by category', 'File formats (top 35 by volume)', 'Mailboxes', 'Languages',
           'Inside the compressed archives', 'Technical drawings and schematics', 'By year', 'Notes']
 

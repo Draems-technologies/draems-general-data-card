@@ -1,5 +1,6 @@
 """Full specification run on a synthetic archive. Expected values come from the fixture registry."""
 import json
+import io
 import os
 import stat
 import sys
@@ -17,7 +18,7 @@ import spec_fixture as F
 import spec_taxonomy as T
 
 NOW = datetime(2026, 10, 25)
-LOG = open(os.devnull, 'w')
+LOG = io.StringIO()
 YEAR = 2026
 
 

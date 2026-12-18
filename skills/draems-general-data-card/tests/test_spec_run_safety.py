@@ -23,7 +23,7 @@ import platform_support as P
 import spec_samples as S
 
 NOW = datetime(2026, 10, 25)
-LOG = open(os.devnull, 'w')
+LOG = io.StringIO()
 SEVEN = shutil.which('7zz') or shutil.which('7z')
 BSDTAR = shutil.which('bsdtar') or ('/usr/bin/bsdtar' if Path('/usr/bin/bsdtar').exists() else None) or formatspec.spec_archives.probe_tools().get('bsdtar')
 
@@ -241,7 +241,8 @@ import formatspec
 
 if __name__ == '__main__':
     try:
-        formatspec.run_spec([{str(self.data)!r}], {str(self.out)!r}, workers=1, tools={{'7zz': {str(tool)!r}}}, log=open(os.devnull, 'w'))
+        with open(os.devnull, 'w') as sink:
+            formatspec.run_spec([{str(self.data)!r}], {str(self.out)!r}, workers=1, tools={{'7zz': {str(tool)!r}}}, log=sink)
     except formatspec.SpecInterrupted:
         sys.exit(3)
 ''')
@@ -278,7 +279,8 @@ sys.path.insert(0, {str(HERE.parent / 'scripts')!r})
 import formatspec
 
 if __name__ == '__main__':
-    formatspec.run_spec([{str(self.data)!r}], {str(self.out)!r}, workers=1, tools={{'7zz': {str(tool)!r}}}, log=open(os.devnull, 'w'))
+    with open(os.devnull, 'w') as sink:
+        formatspec.run_spec([{str(self.data)!r}], {str(self.out)!r}, workers=1, tools={{'7zz': {str(tool)!r}}}, log=sink)
 ''')
         process = subprocess.Popen([sys.executable, str(driver)], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         started = []

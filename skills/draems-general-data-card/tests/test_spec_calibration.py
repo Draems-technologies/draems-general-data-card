@@ -1,6 +1,7 @@
 """Optional visual calibration: corrected sheet totals and the individual-views estimate."""
 import copy
 import json
+import io
 import os
 import sys
 import tempfile
@@ -18,7 +19,7 @@ import spec_calibration
 import spec_fixture as F
 from pypdf import PdfReader
 
-LOG = open(os.devnull, 'w')
+LOG = io.StringIO()
 
 
 class CalibrationTests(unittest.TestCase):

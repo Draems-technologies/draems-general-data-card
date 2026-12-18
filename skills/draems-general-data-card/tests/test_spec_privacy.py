@@ -22,7 +22,7 @@ import spec_samples as S
 import spec_taxonomy as T
 from pypdf import PdfReader
 
-LOG = open(os.devnull, 'w')
+LOG = io.StringIO()
 NOW = datetime(2026, 10, 25)
 # Every fragment below sits in a file name, a folder name or an archive name of the adversarial tree.
 SECRETS = ['smith', 'acmecorp', 'corp', 'zebracli', 'bob miller', 'miller', 'acme', 'john', 'jane', 'doe', 'roe', 'ceo', 'quarterly',

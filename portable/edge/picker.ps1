@@ -43,17 +43,54 @@ try {
     } while ([DateTime]::UtcNow -lt $stop)
     if ($targets.Count -ne 1) { throw 'Dialog process missing' }
     $procId = [int]$targets[0].ProcessId
-    $root = $ui::RootElement
-    $phase = 'dialog and folder tree'
+    # Resolve the dialog by its native controls. The desktop automation
+    # root on a hosted runner need not expose the folder browser's tree.
+    Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public static class FolderWindow {
+    public delegate bool Visit(IntPtr hwnd, IntPtr data);
+    [DllImport("user32.dll")] static extern bool EnumWindows(Visit visit, IntPtr data);
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindowEx(IntPtr hwnd, IntPtr after, string cls, string name);
+    [DllImport("user32.dll")] static extern IntPtr GetDlgItem(IntPtr hwnd, int id);
+    public static IntPtr Dialog(uint pid) {
+        IntPtr found = IntPtr.Zero;
+        EnumWindows(delegate (IntPtr hwnd, IntPtr unused) {
+            uint owner;
+            GetWindowThreadProcessId(hwnd, out owner);
+            if (owner == pid && GetDlgItem(hwnd, 1) != IntPtr.Zero && GetDlgItem(hwnd, 2) != IntPtr.Zero) {
+                found = hwnd; return false;
+            }
+            return true;
+        }, IntPtr.Zero);
+        return found;
+    }
+    public static IntPtr Tree(IntPtr hwnd) {
+        return FindWindowEx(hwnd, IntPtr.Zero, "SysTreeView32", null);
+    }
+    public static IntPtr Button(IntPtr hwnd, int id) { return GetDlgItem(hwnd, id); }
+}
+'@
+    $phase = 'child dialog'
     $window = $null
     do {
-        $windows = $root.FindAll($scope::Children,(ByProp $ui::ProcessIdProperty $procId))
-        foreach ($candidate in $windows) {
-            $tree = $candidate.FindFirst($scope::Descendants,(ByProp $ui::ControlTypeProperty $types::Tree))
-            if ($null -ne $tree -and $candidate.Current.ClassName -eq '#32770' -and
-                $tree.Current.ClassName -eq 'SysTreeView32') { $window = $candidate; break }
+        $handle = [FolderWindow]::Dialog($procId)
+        if ($handle -ne [IntPtr]::Zero) {
+            $phase = 'child dialog tree'
+            $dialog = $ui::FromHandle($handle)
+            $treeHandle = [FolderWindow]::Tree($handle)
+            if ($treeHandle -ne [IntPtr]::Zero) {
+                $tree = $ui::FromHandle($treeHandle)
+            } else {
+                $tree = $dialog.FindFirst($scope::Descendants,(ByProp ($ui::ClassNameProperty) 'SysTreeView32'))
+            }
+            if ($tree -and $tree.Current.ProcessId -eq $procId) { $window = $dialog; break }
         }
-        if ($window) { break }
+        if (!(Get-Process -Id $procId -ErrorAction SilentlyContinue)) {
+            $phase = 'child exited before selection'
+            throw 'Unexpected early exit'
+        }
         Start-Sleep -Milliseconds 150
     } while ([DateTime]::UtcNow -lt $stop)
     if (!$window) { throw 'No folder window' }
@@ -61,7 +98,7 @@ try {
         $phase = 'unique desktop tree item'
         $item = $null
         do {
-            $item = $tree.FindFirst($scope::Descendants,(ByProp $ui::NameProperty $leaf))
+            $item = $tree.FindFirst($scope::Descendants,(ByProp ($ui::NameProperty) $leaf))
             if ($item) { break }
             Start-Sleep -Milliseconds 150
         } while ([DateTime]::UtcNow -lt $stop)
@@ -74,8 +111,8 @@ try {
     }
     $phase = 'dialog action'
     $buttonId = if ($Action -eq 'cancel') {'2'} else {'1'}
-    $button = $window.FindFirst($scope::Descendants,(ByProp $ui::AutomationIdProperty $buttonId))
-    if (!$button -or $button.Current.ControlType -ne $types::Button) { throw 'No dialog button' }
+    $button = $ui::FromHandle([FolderWindow]::Button($handle,[int]$buttonId))
+    if (!$button -or $button.Current.ProcessId -ne $procId -or $button.Current.ControlType -ne $types::Button) { throw 'No dialog button' }
     while (!$button.Current.IsEnabled -and [DateTime]::UtcNow -lt $stop) { Start-Sleep -Milliseconds 100 }
     $button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
     $phase = 'waiting for the picker to exit'

@@ -17,7 +17,7 @@ import formatspec
 import spec_samples as S
 import spec_taxonomy as T
 
-LOG = open(os.devnull, 'w')
+LOG = io.StringIO()
 COUNTS = {'txt': 2400, 'docx': 1200, 'pdf': 600, 'eml': 300, 'xlsx': 300, 'zip': 100, 'png': 100}
 
 

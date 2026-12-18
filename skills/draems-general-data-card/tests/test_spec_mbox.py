@@ -1,6 +1,6 @@
 """Mailboxes that exist only as .mbox, a single-file mailbox root and a mixed set of roots."""
 import mailbox
-import os
+import io
 import re
 import sys
 import tempfile
@@ -19,7 +19,7 @@ import spec_fixture as F
 import spec_content
 import spec_samples as S
 
-LOG = open(os.devnull, 'w')
+LOG = io.StringIO()
 NOW = datetime(2026, 10, 25)
 
 

@@ -1,7 +1,7 @@
 """Engineering formats in a full pass: each keeps its own label and category, and every format reaches spec.json even when it
 is too small for the 35 largest."""
 import copy
-import os
+import io
 import sys
 import tempfile
 import unittest
@@ -14,7 +14,7 @@ import formatspec
 import spec_report
 import spec_taxonomy as T
 
-LOG = open(os.devnull, 'w')
+LOG = io.StringIO()
 # Formats the full pass counts without parsing, 36 of them, each larger than every engineering file below.
 FILLERS = ('mp3 wav wma aac flac ogg m4a amr mp4 wmv avi mov mkv mpg mpeg 3gp flv webm m4v vob exe msi dll bin jar ttf otf woff '
            'woff2 eot parquet avro orc sqlite mdb accdb').split()
