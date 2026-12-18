@@ -31,17 +31,58 @@ const labels={B01:'Email',B02:'Chat',B03:'Meetings and calls',B04:'Files and clo
 const el=(tag,text='',cls='')=>{const e=document.createElement(tag);e.className=cls;e.textContent=text;return e}
 const add=(...nodes)=>body.append(...nodes)
 const button=(text,action,cls='')=>{const b=el('button',text,cls);b.type='button';b.onclick=action;return b}
-let plan,questions,answers,out='',page=0,polling,reference={},lookup=false
+let plan,questions,answers,out='',page=0,polling,reference={},lookup=false,mailReview=''
 const title=key=>key+'  ·  '+(reference[key]?.name||labels[key.split('-')[0]])
 function compare(key,row){
  const t=reference[key]
  if(!t)return ''
- const delta=(v,n,b)=>Math.abs(v-n)>(b==='estimate'?Math.abs(n)*.05:0)
+ const delta=(v,n,b,step=0)=>Math.abs(v-n)>(b==='estimate'?Math.max(Math.abs(n)*.05,step/2):0)
  const mismatch=[]
  if(t.files!=null&&delta(row.files,t.files,t.fileBasis))mismatch.push(t.files.toLocaleString('en-US')+' declared files')
- if(t.bytes!=null&&delta(row.bytes,t.bytes,t.totalBasis))mismatch.push(t.bytes.toLocaleString('en-US')+' declared bytes')
+ if(t.bytes!=null&&delta(row.bytes,t.bytes,t.totalBasis,t.step))mismatch.push(t.bytes.toLocaleString('en-US')+' declared bytes')
  return mismatch.length?'Check this folder against '+mismatch.join(' and ')+'.':''
 }
+function setReference(tools){
+ const obj={}
+ const units={bytes:1,KB:1e3,MB:1e6,GB:1e9,TB:1e12,KiB:1024,MiB:1048576,GiB:1073741824,TiB:1099511627776}
+ for(const [id] of plan.roots){
+  const t=tools.find(t=>t.id===id)
+  if(!t||typeof t.name!=='string'||t.name.length>720)throw Error()
+  const size=t.sizeBasis==='unknown'?null:t.size.replaceAll(',','')
+  if(size!==null&&(size.length>40||!/^\d+(?:\.\d{1,9})?$/.test(size)))throw Error()
+  const scale=units[t.sizeUnit]
+  const places=size?.split('.')[1]?.length||0
+  const row={name:t.name.slice(0,120),files:t.unit==='files'&&t.countBasis!=='unknown'?Number(t.count.replaceAll(',','')):null,fileBasis:t.countBasis,
+    bytes:size===null?null:Number((BigInt(size.replace('.',''))*BigInt(scale)+10n**BigInt(places)/2n)/(10n**BigInt(places))),
+    step:!size||t.sizeUnit==='bytes'?0:scale/(10**places),totalBasis:t.sizeBasis}
+  if([row.files,row.bytes].some(n=>n!==null&&(!Number.isSafeInteger(n)||n<0)))throw Error()
+  obj[id]=row
+ }
+ reference=obj
+}
+async function localProof(prefix){
+ const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(prefix+token))
+ return Array.from(new Uint8Array(digest),c=>c.toString(16).padStart(2,'0')).join('')
+}
+window.addEventListener('message',async event=>{
+ // No opener reference, private names in URLs, or permissions from other tabs.
+ if(!plan||page||!$('#mail-review')||Object.keys(reference).length||!token||
+    !/^http:\/\/127\.0\.0\.1:\d{1,5}$/.test(event.origin)||event.data?.schema!=='draems.open/1'||event.ports?.length!==1)return
+ const port=event.ports[0]
+ try{
+  if(event.data.verify!==await localProof('sender/')){port.close();return}
+  const timer=setTimeout(()=>port.close(),3000)
+  port.onmessage=({data})=>{
+   clearTimeout(timer);port.close()
+   try{
+    if(data?.schema!=='draems.window-context/1'||data.id!==plan.archive||data.request!==plan.request||data.edition!==plan.edition||
+       !Array.isArray(data.tools)||data.tools.length!==plan.roots.length||Object.keys(reference).length||page||!$('#mail-review'))return
+    setReference(data.tools);screen()
+   }catch{}
+  }
+  port.postMessage(await localProof('receiver/'))
+ }catch{port.close()}
+})
 function loadReference(form){
  const details=el('details'),input=el('input')
  details.append(el('summary',Object.keys(reference).length?'Source names loaded on this device':'Show my source names and compare expected amounts'),el('p','Optional. Choose the local draft saved in the questionnaire. Only this window reads it.'))
@@ -51,15 +92,7 @@ function loadReference(form){
    const file=input.files[0];if(!file||file.size>2e6)throw Error()
    const d=JSON.parse(await file.text())
    if(d.schema!=='draems.questionnaire/2'||d.id!==plan.archive||d.run?.id!==plan.request||d.edition!==plan.edition)throw Error()
-   const obj={}
-   for(const [id] of plan.roots){
-    const t=d.tools.find(t=>t.id===id)
-    if(!t||typeof t.name!=='string')throw Error()
-    const units={bytes:1,KB:1e3,MB:1e6,GB:1e9,TB:1e12,KiB:1024,MiB:1048576,GiB:1073741824,TiB:1099511627776}
-    obj[id]={name:t.name.slice(0,120),files:t.unit==='files'&&t.countBasis!=='unknown'?Number(t.count.replaceAll(',','')):null,fileBasis:t.countBasis,
-             bytes:t.sizeBasis!=='unknown'?Math.round(Number(t.size.replaceAll(',',''))*units[t.sizeUnit]):null,totalBasis:t.sizeBasis}
-   }
-   reference=obj;screen()
+   setReference(d.tools);screen()
   }catch{msg('Choose the draft saved after generating this scan prompt.')}
  }
  details.append(input);form.append(details)
@@ -100,10 +133,13 @@ function screen(){
   const label=el('label','Do these folders include any mailbox exports missing from your questionnaire?'),field=el('select')
   label.htmlFor='mail-review';field.id=label.htmlFor;field.required=true
   for(const [v,t] of [['','Choose an answer'],['no','No, all mail sources are accounted for'],['yes','Yes, I need to update the email section']])field.add(new Option(t,v))
+  field.value=mailReview
   field.onchange=()=>{
-   next.disabled=field.value==='yes'
+   mailReview=field.value
+   next.disabled=mailReview==='yes'
    problem.textContent=next.disabled?'Return to Email in the questionnaire, map the mailbox provider to a folder, then copy the new scan prompt.':''
   }
+  field.onchange()
   form.append(label,field)
   const opt=el('label','','consent'),toggle=el('input')
   toggle.type='checkbox';toggle.checked=lookup;toggle.onchange=()=>lookup=toggle.checked

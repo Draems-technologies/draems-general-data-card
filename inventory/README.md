@@ -4,8 +4,8 @@ Use the scan prompt issued by your Draems questionnaire. Choose the same collect
 
 ## On the computer with the files
 
-1. Let your local assistant download the exact release and compare its SHA-256 with the value in your prompt. Stop on any mismatch.
-2. Open the guided setup. Check that the source codes match your questionnaire. To see the names and declared amounts, open your saved questionnaire draft in the setup window. That draft is read in the browser.
+1. Choose **Start local scanner** when available. Otherwise, let your local assistant download the exact release and compare its SHA-256 with the value in your prompt. Stop on any mismatch.
+2. Check that the source codes match your questionnaire. When launched directly, the assessment can pass source names and expected amounts to its paired window on this computer. If needed, use **Show my source names** to open your saved draft there. The draft stays in the browser. Confirm each folder and every permission yourself.
 3. Confirm permission. Exclude protected health information and regulated payment card data before scanning. For Bio, use only approved, de-identified material. If a mailbox is missing, update Email in the questionnaire and get a new prompt.
 4. Choose one disjoint local directory per listed source. Use additional source rows for separate folders. Map an export already under another folder as included. Explain what you exported, what was left out and which mailbox roles are represented. Choose a separate folder for the result.
 5. Check every source against its file count, byte count and dates. Correct a swapped folder before saving. Keep the return ZIP intact. Open Import in the original questionnaire to review it.

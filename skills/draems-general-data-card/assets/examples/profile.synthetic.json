@@ -358,7 +358,7 @@
   "questions": [
     {
       "id": "rights",
-      "prompt": "What rights and permissions allow you to share this selected data with The General Data Company?",
+      "prompt": "What rights and permissions allow you to share this selected data with Draems?",
       "reason": "Rights are provider-declared; local files cannot establish permission.",
       "priority": "required"
     },
