@@ -1,0 +1,262 @@
+{
+  "draft": {
+    "schema": "draems.questionnaire/2",
+    "id": "3965fa61-6603-4b46-ac51-362003bd7f78",
+    "edition": "gaming",
+    "answers": {
+      "company": "Northbank Studio  /  Synthetic example",
+      "location": "United Kingdom",
+      "founded": "2014, limited company",
+      "status": "Operating. The business retains custody.",
+      "contact": "Records lead, authorised for inventory only.",
+      "industry": "Game production",
+      "business": "Automated play sessions and quality records",
+      "staff": "18 employees",
+      "activity": "Approximately 120 completed cases",
+      "customers": "United Kingdom 100%",
+      "customerType": "Business 100%",
+      "data": "Session events, build identifiers and result",
+      "unit": "Session",
+      "scope": "selection",
+      "omitted": "Controlled demonstration export only. Operational records remain with the owner.",
+      "years": "2022–2025",
+      "migration": "Four calendar years retained. No known migration loss in the selection.",
+      "otherSites": "The custodian checked for other locations. The remaining records are on the same drive outside the approved selection.",
+      "language": "English 100%",
+      "updates": "Quarterly exports are possible after review.",
+      "workflow": "A case is opened, checked by a second reviewer and closed after approval.",
+      "joins": "The case code links each record to its approval.",
+      "structure": "One folder per case with a separate release directory.",
+      "outcome": "The approval entry confirms closure.",
+      "exports": "The operator exported a local folder with related attachments.",
+      "generated": "All examples were generated specifically for the demonstration.",
+      "special": "Build and run codes separate completed, interrupted and repeated sessions.",
+      "personalData": "no",
+      "kyc": "no",
+      "id": "no",
+      "payments": "no",
+      "media": "no",
+      "sensitive": "no",
+      "security": "no",
+      "personal": "No personal information in these fictional examples.",
+      "redaction": "The custodian checks the export and removes identifying material before release.",
+      "rightsOwner": "The fictional provider controls its generated demonstration records.",
+      "thirdParty": "None declared for these test files.",
+      "rights": "The business created the demonstration records. Reuse requires written approval.",
+      "limits": "The exercise permits inventory review only.",
+      "prior": "None",
+      "approvals": "The archive owner reviews any future release.",
+      "signer": "Managing director after owner clearance.",
+      "authority": "confirmed",
+      "gameResult": "The end event records completion, failure or disconnect. A missing event remains unresolved.",
+      "gameVersion": "The run log includes the build code.",
+      "gameTiming": "Event sequence number within a session.",
+      "gamePeople": "The sessions are simulated and contain no player identities or voices.",
+      "sampleStatus": "ready",
+      "sampleFormat": "CSV and supporting text records.",
+      "draw": "One approval and supporting files from each year.",
+      "sampleGaps": "Unfinished cases and restricted records are excluded.",
+      "documentation": "Field dictionary and export notes",
+      "sharing": "Read-only review by authorised staff after approval.",
+      "delivery": "An approved encrypted transfer after review.",
+      "lead": "Five working days after clearance.",
+      "systemCheck": "confirmed",
+      "fileBasis": "exact",
+      "totalBasis": "exact",
+      "totalUnit": "bytes",
+      "files": "8",
+      "totalSize": "442"
+    },
+    "systems": {
+      "B01": "used",
+      "B02": "none",
+      "B03": "none",
+      "B04": "used",
+      "B05": "none",
+      "B06": "none",
+      "B07": "none",
+      "B08": "none",
+      "B09": "none",
+      "B10": "none",
+      "B11": "none",
+      "B12": "none",
+      "B13": "none",
+      "B14": "none",
+      "B15": "none",
+      "S01": "used",
+      "S02": "none",
+      "S03": "none",
+      "S04": "none",
+      "S05": "none",
+      "S06": "none"
+    },
+    "tools": [
+      {
+        "id": "B04",
+        "name": "Project drive",
+        "holds": "Session events, build identifiers and result",
+        "from": "2022",
+        "to": "2025",
+        "size": "311",
+        "sizeUnit": "bytes",
+        "sizeBasis": "exact",
+        "count": "6",
+        "unit": "files",
+        "countBasis": "exact",
+        "users": "3",
+        "allUsers": "6",
+        "coverage": "full",
+        "origin": "original",
+        "prior": "",
+        "parent": "",
+        "suffixes": "",
+        "why": "",
+        "mailbox": ""
+      },
+      {
+        "id": "B01",
+        "name": "Mail service",
+        "holds": "Role mailboxes and related approval records",
+        "from": "2022",
+        "to": "2025",
+        "size": "131",
+        "sizeUnit": "bytes",
+        "sizeBasis": "exact",
+        "count": "2",
+        "unit": "files",
+        "countBasis": "exact",
+        "users": "3",
+        "allUsers": "6",
+        "coverage": "full",
+        "origin": "original",
+        "prior": "",
+        "parent": "",
+        "suffixes": "",
+        "why": "",
+        "mailbox": "Operations role, internal mail service"
+      },
+      {
+        "id": "S01",
+        "name": "Game editor",
+        "holds": "Run log and end events",
+        "from": "2022",
+        "to": "2025",
+        "size": "",
+        "sizeUnit": "",
+        "sizeBasis": "unknown",
+        "count": "",
+        "unit": "",
+        "countBasis": "unknown",
+        "users": "2",
+        "allUsers": "3",
+        "coverage": "inside",
+        "origin": "original",
+        "prior": "",
+        "parent": "B04",
+        "suffixes": "",
+        "why": "",
+        "mailbox": ""
+      }
+    ],
+    "ack": {},
+    "reviews": [],
+    "run": {
+      "id": "af8be265-2ac3-4583-abb7-0a5955266f00",
+      "plan": {
+        "edition": "gaming",
+        "roots": [
+          [
+            "B04",
+            "full"
+          ],
+          [
+            "B01",
+            "full"
+          ]
+        ],
+        "included": [
+          [
+            "S01",
+            "B04"
+          ]
+        ]
+      },
+      "bindings": [
+        [
+          "B04",
+          "Project drive",
+          ""
+        ],
+        [
+          "B01",
+          "Mail service",
+          "Operations role, internal mail service"
+        ],
+        [
+          "S01",
+          "Game editor",
+          ""
+        ]
+      ],
+      "issued": "2026-12-18T07:41:42.215Z"
+    },
+    "edits": []
+  },
+  "sources": {
+    "B04": {
+      "extent": "full",
+      "export": "Local export, December 2025",
+      "contents": "Run log and end events",
+      "files": [
+        {
+          "name": "Approval/case-note.txt",
+          "mtime": "2022-03-04T12:30:00.000Z",
+          "text": "Reviewed in an invented scenario."
+        },
+        {
+          "name": "Approval/evidence.tsv",
+          "mtime": "2023-03-04T12:30:00.000Z",
+          "text": "case\tstatus\nexample\tapproved"
+        },
+        {
+          "name": "Delivery/archive.zip",
+          "mtime": "2022-03-04T12:30:00.000Z",
+          "base64": "UEsDBBQAAAAIAABYIVhTo2xjGgAAABgAAAALAAAAcmVjZWlwdC50eHQLrswryUgtyUxWKM5Mz0tNUShKTU7NLCgBAFBLAQIUABQAAAAIAABYIVhTo2xjGgAAABgAAAALAAAAAAAAAAAAAAAAAAAAAAByZWNlaXB0LnR4dFBLBQYAAAAAAQABADkAAABDAAAAAAA="
+        },
+        {
+          "name": "Delivery/index.csv",
+          "mtime": "2024-03-04T12:30:00.000Z",
+          "text": "case,outcome\nexample,passed"
+        },
+        {
+          "name": "Delivery/reading.txt",
+          "mtime": "2025-03-04T12:30:00.000Z",
+          "text": "This fictional file describes a release."
+        },
+        {
+          "name": "Record/item.json",
+          "mtime": "2023-03-04T12:30:00.000Z",
+          "text": "{\"build\":\"DEMO\",\"result\":\"completed\"}"
+        }
+      ]
+    },
+    "B01": {
+      "extent": "full",
+      "export": "Local export, December 2025",
+      "contents": "Approval messages and related notes",
+      "mail": "Operations team, internal mail service. Includes approvals.",
+      "files": [
+        {
+          "name": "Approval/case-note.txt",
+          "mtime": "2023-03-04T12:30:00.000Z",
+          "text": "Reviewed in an invented scenario."
+        },
+        {
+          "name": "Approval/response.eml",
+          "mtime": "2022-03-04T12:30:00.000Z",
+          "text": "From: records@example.invalid\r\nSubject: Example\r\nDate: Fri, 4 Mar 2022 18:00:00 +0000\r\n\r\nApproved."
+        }
+      ]
+    }
+  }
+}

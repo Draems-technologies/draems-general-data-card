@@ -1,5 +1,8 @@
 """Launch the extracted seller command and keep its private URL off disk."""
+import argparse
+from contextlib import ExitStack
 import hashlib
+import shutil
 import json
 import os
 from pathlib import Path
@@ -14,7 +17,7 @@ sys.path.insert(0, str(HERE.parent))
 from verify import inspect
 
 
-def run(folder, command, package):
+def run(folder, command, package, edition="general", method="typed", extra=None):
     with subprocess.Popen(command, cwd=package, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                           stderr=subprocess.STDOUT, text=True, encoding='utf-8', errors='replace') as service:
         deadline = threading.Timer(45, service.terminate)
@@ -30,7 +33,8 @@ def run(folder, command, package):
             deadline.cancel()
             if not re.fullmatch(r'http://127\.0\.0\.1:\d+/#session=[\w-]{43}', line.strip()):
                 raise RuntimeError('Unexpected local launch address.')
-            subprocess.run(['node', str(HERE/'journey.mjs'), str(folder)], input=line.strip(),
+            subprocess.run(['node', str(HERE/'journey.mjs'), str(folder), edition, method],
+                           input=line.strip(), env={**os.environ, **(extra or {}), 'DRAEMS_LAUNCHER':str(service.pid)},
                            text=True, encoding='ascii', check=True, timeout=480)
         finally:
             deadline.cancel()
@@ -46,16 +50,27 @@ def run(folder, command, package):
                     service.terminate()
 
 
-def validate(folder):
+def validate(folder, edition="general", method="typed"):
     checked = folder/'checked'
     report = checked/'report.zip'
     proof = json.loads((checked/'journey.json').read_bytes())
     if not proof['synthetic'] or proof['report_sha256'] != hashlib.sha256(report.read_bytes()).hexdigest():
         raise ValueError('Missing report proof.')
+    if proof['edition'] != edition or proof['method'] != method or proof['external_page_requests'] != 0:
+        raise ValueError('Wrong case or external access.')
+    required = [('B04','confirm'), ('B04','cancel'), ('B01','confirm'), ('ZIP','confirm')] if method=='native' else []
+    if [(t['folder'],t['action']) for t in proof['dialogs']] != required:
+        raise ValueError('Unexpected dialog sequence.')
+    if any(not (t['field_verified'] and t['exact_response'] and t['http']==200) for t in proof['dialogs']):
+        raise ValueError('Picker failed.')
+    if proof['permissions'] != (4 if edition=='lab' else 3):
+        raise ValueError('Missing confirmation.')
     with ZipFile(report) as z:
         if z.testzip() is not None:
             raise ValueError('Broken final ZIP.')
         record = json.loads(z.read('Draems assessment.json'))
+        if json.loads(z.read('Source reports/manifest.json'))['plan']['edition'] != edition:
+            raise ValueError('Wrong scanner.')
         if record['model_review'] != 'Not run':
             raise ValueError('Only local checks are expected.')
         data = record['observations']
@@ -74,10 +89,41 @@ def validate(folder):
 if __name__ == '__main__':
     if not __debug__ or sys.platform != 'win32':
         raise RuntimeError('Run the Windows package with assertions enabled.')
-    folder = Path(sys.argv[1]).absolute()
+    cli = argparse.ArgumentParser()
+    cli.add_argument('folder', type=Path)
+    cli.add_argument('--method',choices=('typed','native'),default='typed')
+    cli.add_argument('--edition',choices=('general','cad','lab','gaming','all'),default='all')
+    args=cli.parse_args()
+    folder=args.folder.absolute()
     package = folder/'Assessment élève'/'Draems'
     inspect(package)
     command = [str(Path(os.environ['SystemRoot'])/'System32/cmd.exe'), '/d', '/c', 'call', 'Start Draems.cmd', '--no-open']
-    run(folder, command, package)
-    validate(folder)
+    editions=('general','cad','lab','gaming') if args.edition=='all' else [args.edition]
+    desktop=None
+    if args.method=='native':
+        ps=Path(os.environ['SystemRoot'])/'System32/WindowsPowerShell/v1.0/powershell.exe'
+        cmd='[Console]::OutputEncoding=[Text.Encoding]::UTF8;[Console]::Write([Environment]::GetFolderPath("DesktopDirectory","Create"))'
+        raw=subprocess.check_output([str(ps),'-NoProfile','-NonInteractive','-Command',cmd],encoding='utf-8-sig')
+        desktop=Path(raw)
+        if not desktop.is_absolute() or not desktop.is_dir():
+            raise ValueError('No desktop directory.')
+    for edition in editions:
+        print('Checking',edition,args.method,flush=True)
+        name=edition+'-'+args.method
+        test=folder/name
+        test.mkdir()
+        extra={'DRAEMS_BUILD_ROOT':str(folder)}
+        with ExitStack() as cleanup:
+            if desktop:
+                for key in ['B04','B01','ZIP']:
+                    path=desktop/('Draems '+key+' '+os.urandom(6).hex())
+                    path.mkdir()
+                    cleanup.callback(shutil.rmtree,path)
+                    extra['DRAEMS_'+key]=str(path)
+            run(test,command,package,edition,args.method,extra)
+            validate(test,edition,args.method)
+            safe=folder/'checked'/name
+            safe.mkdir(parents=True)
+            for part in ('report.zip','journey.json'):
+                shutil.copyfile(test/'checked'/part,safe/part)
     inspect(package)

@@ -45,15 +45,18 @@ jobs:
           npm ci --prefix portable/edge --ignore-scripts --no-audit --no-fund
       - name: Reproduce, hash and extract the complete Windows ZIP
         run: python -I -B portable/edge/package.py --build "$env:DRAEMS_WORK" "$env:RUNNER_TEMP/draems-inputs"
-      - name: Start Draems.cmd and run the complete seller journey
-        run: python -I -B portable/edge/run.py "$env:DRAEMS_WORK"
-      - name: Upload the synthetic report and its receipt only
+      - name: Test all four editions with typed paths in Edge
+        run: python -I -B portable/edge/run.py "$env:DRAEMS_WORK" --method typed
+      - name: Test the actual Windows folder picker and cancel in all four editions
+        run: python -I -B portable/edge/run.py "$env:DRAEMS_WORK" --method native
+      - name: Retain verified synthetic reports and receipts only
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: draems-windows-report-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
-            ${{ runner.temp }}/draems-journey/checked/report.zip
-            ${{ runner.temp }}/draems-journey/checked/journey.json
+            ${{ runner.temp }}/draems-journey/checked/*/report.zip
+            ${{ runner.temp }}/draems-journey/checked/*/journey.json
           if-no-files-found: error
           retention-days: 7
           compression-level: 0
