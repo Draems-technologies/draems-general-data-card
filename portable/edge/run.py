@@ -101,6 +101,8 @@ if __name__ == '__main__':
     editions=('general','cad','lab','gaming') if args.edition=='all' else [args.edition]
     desktop=None
     if args.method=='native':
+        if os.environ.get('RUNNER_ENVIRONMENT')!='github-hosted':
+            raise RuntimeError('The temporary desktop fixture requires a disposable GitHub-hosted runner.')
         ps=Path(os.environ['SystemRoot'])/'System32/WindowsPowerShell/v1.0/powershell.exe'
         cmd='[Console]::OutputEncoding=[Text.Encoding]::UTF8;[Console]::Write([Environment]::GetFolderPath("DesktopDirectory","Create"))'
         raw=subprocess.check_output([str(ps),'-NoProfile','-NonInteractive','-Command',cmd],encoding='utf-8-sig')
@@ -116,7 +118,7 @@ if __name__ == '__main__':
         with ExitStack() as cleanup:
             if desktop:
                 for key in ['B04','B01','ZIP']:
-                    path=desktop/('Draems '+key+' '+os.urandom(6).hex())
+                    path=desktop/('Draems '+key+' é'+os.urandom(6).hex())
                     path.mkdir()
                     cleanup.callback(shutil.rmtree,path)
                     extra['DRAEMS_'+key]=str(path)

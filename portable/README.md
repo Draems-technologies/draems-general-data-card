@@ -21,14 +21,13 @@ The Windows checks use the four public 2.2.2 scanner releases. All records, mail
 
 The seven-day artifact contains one **report.zip** and **journey.json** per completed case. Staff must check the actual reports on a separate system against the measurements, original claims and corrections. Check all eight cases before drawing a conclusion about the four editions and both selection methods.
 
-To repeat locally in PowerShell from the repository root, set `DRAEMS_EDGE` to the full path of the installed `msedge.exe`.
+The picker driver runs only on a disposable GitHub-hosted Windows runner. To repeat the typed-path tests locally in PowerShell from the repository root, set `DRAEMS_EDGE` to the full path of the installed `msedge.exe`.
 
 ```powershell
 $work = Join-Path $env:TEMP ([guid]::NewGuid().ToString())
 npm ci --prefix portable/edge --ignore-scripts --no-audit --no-fund
 python -I -B portable/edge/package.py --build "$work" "$env:TEMP/draems-inputs"
 python -I -B portable/edge/run.py "$work" --method typed
-python -I -B portable/edge/run.py "$work" --method native
 .\portable\sign-windows.ps1 -Kit "$work" -Rehearse
 ```
 

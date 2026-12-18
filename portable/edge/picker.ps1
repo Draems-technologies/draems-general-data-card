@@ -8,11 +8,14 @@ param(
 $ErrorActionPreference = 'Stop'
 $phase = 'initialisation'
 try {
+    if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or ![Environment]::UserInteractive) {
+        throw 'This test requires an interactive disposable runner'
+    }
     Add-Type -AssemblyName UIAutomationClient
     Add-Type -AssemblyName UIAutomationTypes
     $desktop = [Environment]::GetFolderPath('DesktopDirectory')
     if ([IO.Path]::GetDirectoryName($Folder) -ne $desktop -or
-        [IO.Path]::GetFileName($Folder) -notmatch '^Draems (B01|B04|ZIP) [0-9a-f]{12}$' -or
+        [IO.Path]::GetFileName($Folder) -notmatch '^Draems (B01|B04|ZIP) \u00e9[0-9a-f]{12}$' -or
         !(Test-Path -LiteralPath $Folder -PathType Container)) { throw 'Fixture mismatch' }
     $leaf = [IO.Path]::GetFileName($Folder)
     function IsChildOfLauncher($proc) {
@@ -47,7 +50,8 @@ try {
         $windows = $root.FindAll($scope::Children,(ByProp $ui::ProcessIdProperty $procId))
         foreach ($candidate in $windows) {
             $tree = $candidate.FindFirst($scope::Descendants,(ByProp $ui::ControlTypeProperty $types::Tree))
-            if ($null -ne $tree) { $window = $candidate; break }
+            if ($null -ne $tree -and $candidate.Current.ClassName -eq '#32770' -and
+                $tree.Current.ClassName -eq 'SysTreeView32') { $window = $candidate; break }
         }
         if ($window) { break }
         Start-Sleep -Milliseconds 150
@@ -65,6 +69,7 @@ try {
         $phase = 'select desktop tree item'
         $sel = $item.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern)
         $sel.Select()
+        while (!$sel.Current.IsSelected -and [DateTime]::UtcNow -lt $stop) { Start-Sleep -Milliseconds 80 }
         if (!$sel.Current.IsSelected) { throw 'Item unavailable' }
     }
     $phase = 'dialog action'
@@ -73,6 +78,9 @@ try {
     if (!$button -or $button.Current.ControlType -ne $types::Button) { throw 'No dialog button' }
     while (!$button.Current.IsEnabled -and [DateTime]::UtcNow -lt $stop) { Start-Sleep -Milliseconds 100 }
     $button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+    $phase = 'waiting for the picker to exit'
+    $picker = Get-Process -Id $procId -ErrorAction SilentlyContinue
+    if ($picker -and !$picker.WaitForExit(8000)) { throw 'Picker still open' }
     Write-Output "native-$Action"
 } catch {
     [Console]::Error.WriteLine("Picker failed at $phase ($($_.Exception.GetType().Name)), interactive=$([Environment]::UserInteractive)")

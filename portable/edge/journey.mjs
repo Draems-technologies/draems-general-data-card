@@ -92,6 +92,7 @@ async function fill(page,selector,value){
  },value)
 }
 async function folderDialog(id,expected,action){
+ at('Checking Windows picker '+id+' '+action)
  const current=()=>guide.$eval('#folder',el=>el.value)
  const before=await current()
  const received=guide.waitForResponse(r=>new URL(r.url()).pathname==='/pick'&&r.request().method()==='POST',
@@ -180,11 +181,22 @@ async function run(){
  guide=await (await popup).page()
  observe(guide)
  await title(guide,'Review access')
+ // Pairing asynchronously replaces the form. Wait for the named sources
+ // before retaining any element handles from the permission screen.
+ at('Matching both source names in the newly paired setup window')
+ await guide.waitForFunction(names=>{
+  const table=document.querySelector('.readout')?.textContent||''
+  return names.every(n=>table.includes(n))
+ },{timeout:20000},draft.tools.filter(t=>t.coverage!=='inside').map(t=>t.name))
  at('Confirming permissions on the synthetic sources')
  const gates=await guide.$$('input[type=checkbox][required]')
  assert.equal(gates.length,edition==='lab'?4:3)
  if(edition==='lab')assert.match(await guide.$eval('main',el=>el.textContent),/de-identified/)
- for(const gate of gates)await gate.click()
+ for(const [index,gate] of gates.entries()){
+  at('Confirming permission '+(index+1))
+  await gate.click()
+  assert.ok(await gate.evaluate(el=>el.checked))
+ }
  await guide.select('#mail-review','no')
  await hit(guide,'Continue')
  for(const [id,extent] of draft.run.plan.roots){
@@ -234,7 +246,8 @@ async function run(){
  const report=await onlyZip(downloads)
  assert.equal(network.length,0)
  await mkdir(result)
- const proof={synthetic:true,edition:draft.edition,platform:process.platform,method,dialogs,permissions:gates.length,
+ const proof={synthetic:true,edition:draft.edition,platform:process.platform,method,dialogs,permissions:gates.length,paired:true,
+  image:win?process.env.ImageOS||'local':null,image_version:win?process.env.ImageVersion||null:null,
   engine:win?'Microsoft Edge':'Firefox rehearsal',version:agent.match(/(?:Edg|Firefox)\/([\d.]+)/)?.[1],
   package_sha256:artifact.zip_sha256,manifest_sha256:artifact.manifest_sha256??null,measurements:stats,
   corrections:2,scanner_return_sha256:digest(returned.data),report_sha256:digest(report.data),external_page_requests:network.length}
