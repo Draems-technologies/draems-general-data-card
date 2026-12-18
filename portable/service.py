@@ -148,10 +148,21 @@ class Window:
              cmd,cwd=name,env=ENV,start_new_session=True,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL) as child:
             self.review=child
             try:
-                result,_=child.communicate(raw,timeout=320)
+                # The review command has its own ten-minute deadline. Allow
+                # time for startup and cleanup before stopping its process group.
+                result,_=child.communicate(raw,timeout=630)
+                if child.returncode==3:
+                    raise subprocess.TimeoutExpired(cmd,600)
                 if child.returncode or len(result)>800000:
                     raise RuntimeError()
                 return json.loads(result)
+            except subprocess.TimeoutExpired:
+                if child.poll() is None:
+                    try:
+                        os.killpg(child.pid,signal.SIGKILL)
+                    except ProcessLookupError:
+                        pass
+                raise
             except Exception:
                 interrupt(child)
                 raise
@@ -226,6 +237,8 @@ def main():
                 return self.reply(200,session.check(raw))
             except FileExistsError:
                 return self.reply(409,{'error':'Finish or close the open scanner before starting another request.'})
+            except subprocess.TimeoutExpired:
+                return self.reply(504,{'error':'The model review ran out of time. Retry, or choose Use another model for a separate review. Your answers are unchanged.'})
             except Exception:
                 return self.reply(502,{'error':'Use the original Draems app or choose the scan prompt.' if start else 'The model could not finish this review. Retry or use the independent prompt option.'})
             finally:
