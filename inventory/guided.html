@@ -13,6 +13,7 @@ textarea{resize:vertical;min-height:72px}input:not([type=checkbox]),textarea,sel
 label{margin:18px 0 6px;display:block;font-weight:550}label.consent{display:flex;gap:8px;font-weight:400}.pair,.actions{display:flex;gap:8px}.pair{align-items:center}.actions{justify-content:space-between;margin-top:26px;padding-top:18px;border-top:1px solid #d1d9df}
 details{margin-top:20px}summary{cursor:pointer}#error{border-left:2px solid #74352e;color:#702a24;padding-left:14px;margin:16px 0}#error:empty{display:none}
 [hidden]{display:none!important}.readout{border-block:1px solid #cbd4dc;margin:28px 0;padding:16px 0;font:14px/1.7 ui-monospace,monospace;overflow-wrap:anywhere}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #346081;outline-offset:3px}
+.actions{flex-wrap:wrap;align-items:center}.actions .end{border:none;text-decoration:underline;text-underline-offset:3px;color:#4d5b68}
 </style></head>
 <body><header><b class="brand">DRAEMS</b><small>Local inventory</small></header>
 <main><div id="body" aria-live="polite">Opening the approved plan…</div><div id="error" role="alert"></div></main>
@@ -31,7 +32,7 @@ const labels={B01:'Email',B02:'Chat',B03:'Meetings and calls',B04:'Files and clo
 const el=(tag,text='',cls='')=>{const e=document.createElement(tag);e.className=cls;e.textContent=text;return e}
 const add=(...nodes)=>body.append(...nodes)
 const button=(text,action,cls='')=>{const b=el('button',text,cls);b.type='button';b.onclick=action;return b}
-let plan,questions,answers,out='',page=0,polling,reference={},lookup=false,mailReview=''
+let plan,questions,answers,out='',page=0,polling,reference={},lookup=false,mailReview='',paired=null
 const title=key=>key+'  ·  '+(reference[key]?.name||labels[key.split('-')[0]])
 function compare(key,row){
  const t=reference[key]
@@ -73,12 +74,12 @@ window.addEventListener('message',async event=>{
   if(event.data.verify!==await localProof('sender/')){port.close();return}
   const timer=setTimeout(()=>port.close(),3000)
   port.onmessage=({data})=>{
-   clearTimeout(timer);port.close()
+   clearTimeout(timer)
    try{
     if(data?.schema!=='draems.window-context/1'||data.id!==plan.archive||data.request!==plan.request||data.edition!==plan.edition||
        !Array.isArray(data.tools)||data.tools.length!==plan.roots.length||Object.keys(reference).length||page||!$('#mail-review'))return
-    setReference(data.tools);screen()
-   }catch{}
+    setReference(data.tools);paired=port;screen()
+   }catch{}finally{if(paired!==port)port.close()}
   }
   port.postMessage(await localProof('receiver/'))
  }catch{port.close()}
@@ -111,6 +112,26 @@ function folder(form,name,value,onchange){
  })
  wrap.append(p,pick);form.append(label,wrap)
 }
+function notifyMain(state){
+ if(paired){
+  paired.postMessage(state)
+  paired.close()
+  paired=null
+ }
+}
+async function endSetup(){
+ const mail=mailReview==='yes'
+ if(page&&!confirm('Discard the folder selections and close this setup window? Your questionnaire will remain open.'))return
+ try{
+  const response=await post('close')
+  if(response.state!=='closed')throw Error('Wait for the current operation before closing setup.')
+  notifyMain(mail?'email':'closed')
+  try{sessionStorage.removeItem('window')}catch{}
+  token='';answers=null;reference={};out=''
+  body.replaceChildren(el('h1','Setup closed'),el('p',mail?'Return to Email under Systems, add the missing providers and prepare a fresh scan.':'You can close this window. Start a new scan from your questionnaire.'))
+  problem.textContent=''
+ }catch(e){msg(e)}
+}
 function screen(){
  body.replaceChildren();problem.textContent='';window.scrollTo(0,0)
  const length=plan.roots.length
@@ -118,7 +139,9 @@ function screen(){
  const actions=el('div','','actions')
  const final=page===length+1
  const next=el('button',final?'Run inventory':'Continue','primary')
- actions.append(page?button('Back',()=>{page--;screen()}):el('span'),next)
+ const end=button('Close setup',endSetup,'end')
+ if(page)actions.append(button('Back',()=>{page--;screen()}))
+ actions.append(end,next)
  add(el('div',({lab:'Bio',gaming:'Gaming',general:'General',cad:'CAD'})[plan.edition]+'   /   '+(page+1)+' of '+(length+2),'counter'))
  if(!page){
   add(el('h1','Review access'),el('p','Select only folders you have permission to read. The reader works on this computer. The report stays here until you choose to share it.'))
@@ -137,7 +160,10 @@ function screen(){
   field.onchange=()=>{
    mailReview=field.value
    next.disabled=mailReview==='yes'
-   problem.textContent=next.disabled?'Return to Email in the questionnaire, map the mailbox provider to a folder, then copy the new scan prompt.':''
+   next.hidden=next.disabled
+   end.textContent=next.disabled?'Close and edit email':'Close setup'
+   end.className=next.disabled?'primary':'end'
+   problem.textContent=next.disabled?'Return to Email under Systems, add the missing providers and prepare a fresh scan.':''
   }
   field.onchange()
   form.append(label,field)
@@ -166,6 +192,14 @@ function screen(){
  form.append(actions);add(form)
  form.onsubmit=async e=>{
   e.preventDefault()
+  if(page>0&&!final){
+   const [key,scope]=plan.roots[page-1]
+   if(answers.sources[key].extent!==scope){
+    msg('Your questionnaire lists '+key+' as '+(scope==='part'?'a selection':'a full eligible source')+'. Check the folder and coverage. If the selection changed, update the source in your questionnaire and start a fresh scan.')
+    $('#extent').focus()
+    return
+   }
+  }
   if(!final){page++;screen();return}
   next.disabled=true;problem.textContent=''
   try{const state=await post('start',{out,answers,lookup});showStatus(state)}catch(e){msg(e);next.disabled=false}
@@ -183,6 +217,7 @@ function showStatus(s){
   return
  }
  if(s.state==='ready'){
+  notifyMain('saved')
   try{sessionStorage.removeItem('window')}catch{}
   body.replaceChildren()
   add(el('small','Inventory complete'),el('h1','Return to the questionnaire'),el('p','In Import, choose the ZIP saved in your output folder. Keep the ZIP together.'),el('div',s.name,'readout'),el('p','Review the measurements and any gaps before sharing. You can close this window.'))

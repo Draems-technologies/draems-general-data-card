@@ -149,7 +149,14 @@ def serve(req,questions,validate,package,invalid,no_browser):
                 elif self.path=='/close':
                     if status['state'] not in ('running','review'):
                         names.clear()
-                        expiry[0]=0
+                        # The main thread can exit as soon as the deadline passes.
+                        # Finish the HTTP response before releasing the listener.
+                        try:
+                            self.reply(200,{'state':'closed'})
+                            self.wfile.flush()
+                        finally:
+                            expiry[0]=0
+                        return
                 elif self.path!='/status':
                     return self.reply(404)
                 return self.reply(200,dict(status))

@@ -89,6 +89,8 @@ def validate(req,data,target):
         check(type(row) is dict and set(row)==set(template['sources'][key]) and
               all(type(v) is str and v.strip() for v in row.values()),'Complete the technical answers for '+key+'.')
         check(row['extent'] in ('full','part'),'Choose full or part for '+key+'.')
+        check(row['extent']==dict(req['roots'])[key],
+              'The coverage differs from your questionnaire for '+key+'. Correct the selection or update the source plan before scanning.')
         answers={k:v.strip() for k,v in row.items() if k!='path'}
         for value in answers.values():
             check(len(value)<=720 and not re.search(r'[\0-\x1f\x7f]|(?:https?|file)://|[^\s]+@[^\s]+|(?:^|\s)(?:[/~\\]|[A-Za-z]:[\\/])|(?:\b(?:token|secret|password)\s*[:=])',value,re.I),

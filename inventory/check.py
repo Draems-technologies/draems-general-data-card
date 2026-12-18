@@ -1,6 +1,7 @@
 """Portable contract test using only generated files. No credentials or external data."""
 import base64
 import hashlib
+import http.client
 import json
 from pathlib import Path
 import subprocess
@@ -8,6 +9,7 @@ import sys
 import tempfile
 import uuid
 from zipfile import ZipFile
+from urllib.parse import urlparse
 
 here=Path(__file__).resolve().parent
 edition=json.loads((here/'collection.json').read_text(encoding='utf-8'))['edition']
@@ -20,11 +22,33 @@ def run(*words,result=0):
     require(p.returncode==result,p.stdout[-900:])
     return p.stdout
 
+def close_window(opt):
+    with subprocess.Popen([sys.executable,'-I','-B',str(here/'scanner.py'),*opt,'--start','--no-browser'],
+                          stdout=subprocess.PIPE,stderr=subprocess.STDOUT,encoding='utf-8') as job:
+        try:
+            for line in job.stdout:
+                if line.startswith('http://127.0.0.1:'):
+                    u=urlparse(line.strip())
+                    break
+            else:
+                raise AssertionError('The private setup window did not start.')
+            c=http.client.HTTPConnection('127.0.0.1',u.port,timeout=10)
+            try:
+                c.request('POST','/close','{}',{'Origin':'http://'+u.netloc,'Content-Type':'application/json','X-Draems':u.fragment})
+                r=c.getresponse()
+                require(r.status==200 and json.loads(r.read())=={'state':'closed'},'Incomplete close response.')
+            finally:
+                c.close()
+            require(job.wait(timeout=12)==1,'Expected an unused setup window to close.')
+        finally:
+            if job.poll() is None:job.terminate()
+
 def test():
     plan={'schema':'draems.scan-request/2','archive':str(uuid.uuid4()),'request':str(uuid.uuid4()),
           'edition':edition,'roots':[['B04','full'],['S01','part']],'included':[['B01','B04']]}
     code=base64.urlsafe_b64encode(json.dumps(plan).encode()).decode().rstrip('=')
     opt=['--request',code]
+    close_window(opt)
     form=json.loads(run(*opt,'--questions'))
     require(form['edition']==edition and 'mail' in form['per_system']['B04'],'Email systems were not included.')
     require('mail' not in form['per_system']['S01'],'An unrelated system was labelled as email.')
@@ -55,6 +79,10 @@ def test():
         require(not target.exists(),'The scanner ran without consent.')
         answers.update({k:True for k in answers if k!='sources'})
         rows=answers['sources']
+        rows['S01']['extent']='full'
+        submit(2)
+        require(not target.exists(),'A changed selection was read.')
+        rows['S01']['extent']='part'
         value=rows['S01']['path']
         rows['S01']['path']=rows['B04']['path']
         submit(2)
