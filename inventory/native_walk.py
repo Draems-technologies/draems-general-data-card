@@ -1,5 +1,5 @@
-"""Read-only, descriptor-based enumeration adapted from TGDC Data Card 1.6.0.
-See LICENSE.txt and DESKTOP-NOTICE.txt in the staged application.
+"""Read-only, descriptor-based enumeration modified by Draems.
+See NOTICE.txt, LICENSE.txt and DESKTOP-NOTICE.txt in the staged application.
 """
 from collections import Counter, defaultdict
 from contextlib import contextmanager

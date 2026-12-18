@@ -1,4 +1,4 @@
-# Adapted by Draems from TGDC Data Card 1.6.0 for the Draems edition and report identity.
+# Modified by Draems for the edition and report identity. See NOTICE.txt for origin and licence.
 """Synthetic-only PDF contract and adverse-input checks."""
 import copy
 import hashlib

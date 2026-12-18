@@ -2,7 +2,7 @@
 import {hmac} from 'fast-sha256'
 import {makeRules} from '../src/workflows.mjs'
 import {formatMap,formatKey,localInventory,readInventory} from '../src/engine.mjs'
-import {archiveEntries,MiB,portion,privatePath,safeMember,requireSafe} from './archives.mjs'
+import {archiveEntries,MiB,portion,privatePath,safeMember,requireSafe,byteFile} from './archives.mjs'
 import {reasonLabels} from './report.mjs'
 import {inspectDocument} from './documents.mjs'
 import {inspectOffice,isOffice} from './office.mjs'
@@ -142,7 +142,7 @@ export function generalScan(profile,options){
      const ext=suffix(full)
      const count=add(budget.kinds,ext)
      const skip=plan?plan.has(entry):count>rules.sample&&!mail.has(ext)&&!tables.has(ext)
-     const child=await inspect(new Blob([data]),full,level+1,budget,skip)
+     const child=await inspect(byteFile(data),full,level+1,budget,skip)
      node.children.push(child)
     }catch(error){node.excluded.push(label(error))}
    }

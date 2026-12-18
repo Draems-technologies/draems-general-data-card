@@ -1,4 +1,4 @@
-<!-- Adapted for Draems from TGDC Data Card 1.6.0. -->
+<!-- Modified by Draems. See NOTICE.txt for origin and licence. -->
 # Data format specification guide
 
 The `run` command walks the selection once and reads every selected file, and every file inside compressed archives, on the customer's machine. It writes `spec.json`, `profile.json`, the PDF and a private cache; `spec.json` is the second part of the PDF. There is no file limit and no separate profile step. This guide lists the configuration file, the optional visual check and the method behind each figure.

@@ -1,4 +1,4 @@
-# Adapted by Draems from TGDC Data Card 1.6.0 for the Draems edition and report identity.
+# Modified by Draems for the edition and report identity. See NOTICE.txt for origin and licence.
 """The two-part PDF: card pages, then the data format specification built from spec.json only."""
 import copy
 import json

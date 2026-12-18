@@ -1,5 +1,5 @@
 # Modified for Draems Inventory. See DESKTOP-NOTICE.txt.
-# Adapted by Draems from Data Card 1.6.0 (see NOTICE.txt) for UTF-8 archive listings on macOS.
+# Modified by Draems for UTF-8 archive listings on macOS. See NOTICE.txt for origin and licence.
 """Reads compressed archives for the data format specification.
 
 Members are read once: hashed in a stream and, up to a size bound, parsed from

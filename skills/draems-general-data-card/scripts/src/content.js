@@ -5,10 +5,10 @@ const scriptURL=key=>URL.createObjectURL(new Blob([localBytes(key)],{type:'text/
 function inspectFiles(files,mode){
  const rules=mode==='full'&&!!profile.readEvidence?getPlan():undefined
  const url=scriptURL('reader')
- let worker,active=true,pdfLib,pdfURL,workerURL,timer
+ let worker,active=true,pdfLib,pdfURL,workerURL,timer,access
  const stop=$('#stopScan')
  function finish(){
-  active=false;worker?.terminate();clearTimeout(timer);stop.hidden=true;cancelAnalysis=null
+  active=false;access?.close();worker?.terminate();clearTimeout(timer);stop.hidden=true;cancelAnalysis=null
   for(const u of [url,pdfURL,workerURL])if(u)URL.revokeObjectURL(u)
  }
  return new Promise((resolve,reject)=>{
@@ -42,7 +42,8 @@ function inspectFiles(files,mode){
   }
   say('Starting local inspection…')
   const selected=Array.from(files,file=>({file,relative:file.webkitRelativePath||file.name}))
-  worker.postMessage({files:selected,mode,rules,wasmBytes:mode==='full'?localBytes('wasm'):null})
+  if(location.protocol==='file:')access=serveFileRanges(selected)
+  worker.postMessage({files:access?.selected||selected,port:access?.port,mode,rules,wasmBytes:mode==='full'?localBytes('wasm'):null},access?[access.port]:[])
  }).finally(finish)
 }
 function scanControls(inv){

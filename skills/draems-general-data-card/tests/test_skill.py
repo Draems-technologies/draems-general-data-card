@@ -1,4 +1,4 @@
-# Adapted by Draems from TGDC Data Card 1.6.0 for the Draems edition and report identity.
+# Modified by Draems for the edition and report identity. See NOTICE.txt for origin and licence.
 """Skill folder checks: catalog shape and the run and render commands run from the folder."""
 import hashlib
 import json
@@ -88,7 +88,7 @@ class SkillTests(unittest.TestCase):
         else:
             self.assertEqual(ROOT.name, 'draems-general-data-card')
         self.assertTrue((ROOT / 'LICENSE.txt').is_file())
-        self.assertIn('  version: "2.2.1"', text)
+        self.assertIn('  version: "2.2.2"', text)
         self.assertEqual(len([line for line in text.splitlines() if re.match(r'^\d\. \*\*', line)]), 8)
         for name in ('references/format-spec.md', 'references/privacy.md', 'references/field-guide.md'):
             self.assertIn(name, text)

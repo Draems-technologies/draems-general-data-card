@@ -1,4 +1,4 @@
-# Adapted by Draems from TGDC Data Card 1.6.0 for UTF-8 archive listings on macOS.
+# Modified by Draems for UTF-8 archive listings on macOS. See NOTICE.txt for origin and licence.
 """Reads compressed archives for the data format specification.
 
 Members are read once: hashed in a stream and, up to a size bound, parsed from

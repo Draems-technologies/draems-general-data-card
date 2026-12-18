@@ -8,7 +8,7 @@ on:
       macos_arm:
         description: Use an Apple Silicon runner for the Mac checks
         type: boolean
-        default: false
+        default: true
       all_versions:
         description: Test every supported Python version on all three platforms
         type: boolean
@@ -25,13 +25,15 @@ jobs:
   test:
     name: ${{ matrix.os }} / Python ${{ matrix.python }}
     runs-on: ${{ matrix.os }}
+    # Intel is optional and available only by manual request.
+    continue-on-error: ${{ matrix.os == 'macos-26-intel' }}
     strategy:
       fail-fast: false
       matrix:
         os:
           - windows-latest
           - ubuntu-latest
-          - ${{ inputs.macos_arm && 'macos-latest' || 'macos-26-intel' }}
+          - ${{ (github.event_name != 'workflow_dispatch' || inputs.macos_arm) && 'macos-latest' || 'macos-26-intel' }}
         python: ${{ fromJSON(inputs.all_versions && '["3.11","3.12","3.13","3.14","3.15"]' || '["3.12"]') }}
     timeout-minutes: 45
     defaults:

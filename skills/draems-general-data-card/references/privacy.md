@@ -1,4 +1,4 @@
-<!-- Adapted for Draems from TGDC Data Card 1.6.0. -->
+<!-- Modified by Draems. See NOTICE.txt for origin and licence. -->
 # Processing and customer controls
 
 Draems Data Card. Ask your Draems contact for help without sending private files.

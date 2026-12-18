@@ -1,4 +1,4 @@
-# Adapted by Draems from TGDC Data Card 1.6.0 for interpreter paths with spaces.
+# Modified by Draems for interpreter paths with spaces. See NOTICE.txt for origin and licence.
 """Test helpers that differ between macOS or Linux and Windows."""
 import os
 import signal

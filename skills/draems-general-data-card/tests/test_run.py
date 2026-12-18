@@ -1,4 +1,4 @@
-# Adapted by Draems from TGDC Data Card 1.6.0 for the Draems edition and report identity.
+# Modified by Draems for the edition and report identity. See NOTICE.txt for origin and licence.
 """The one command: a card can only be written from a walk of every selected file.
 
 Before 1.5.0 a first step listed at most 100,000 files in alphabetical folder order and the first page of the card showed

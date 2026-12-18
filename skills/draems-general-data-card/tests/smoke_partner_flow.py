@@ -1,4 +1,4 @@
-# Adapted by Draems from TGDC Data Card 1.6.0 for the Draems edition and report identity.
+# Modified by Draems for the edition and report identity. See NOTICE.txt for origin and licence.
 """The partner's flow end to end, as SKILL.md describes it: a fresh virtual environment, then the one run command through
 the command line, on a folder with non-ASCII names, nested archives, e-mail and documents.
 

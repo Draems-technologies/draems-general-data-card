@@ -1,4 +1,4 @@
-<!-- Adapted for Draems from TGDC Data Card 1.6.0. -->
+<!-- Modified by Draems. See NOTICE.txt for origin and licence. -->
 # Renderer assets
 
 The Draems vector mark in the PDF follows [halo.svg](brand/halo.svg). The offline reader uses Inter and Newsreader. The bundled typefaces retain their own notices under [brand](brand/).

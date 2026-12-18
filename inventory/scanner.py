@@ -18,7 +18,7 @@ from zipfile import ZipFile, ZIP_DEFLATED, ZIP_STORED
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE))
 from native_publish import publish_new
-VERSION='2.2.1'
+VERSION='2.2.2'
 EDITION=json.loads((HERE/'collection.json').read_text(encoding='utf-8'))['edition']
 SOURCES=re.compile(r'(B(?:0[1-9]|1[0-5])|S0[1-6])(?:-[2-9]|-[1-9]\d)?')
 MEMBERS=('Draems Data Card.pdf','Inventory.xlsx','spec.json','profile.json','Format overview.json')

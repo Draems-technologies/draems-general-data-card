@@ -15,9 +15,30 @@ export function fault(code){return Object.assign(Error(code),{reason:code})}
 export function requireSafe(ok,kind='damaged'){if(!ok)throw fault(kind)}
 export async function portion(file,start=0,end=file.size){
  requireSafe(Number.isSafeInteger(start)&&Number.isSafeInteger(end)&&start>=0&&end>=start&&end<=file.size)
- const data=new Uint8Array(await file.slice(start,end).arrayBuffer())
- requireSafe(data.length===end-start)
+ requireSafe(typeof file.slice==='function')
+ let data
+ try{data=new Uint8Array(await file.slice(start,end).arrayBuffer())}
+ catch{throw fault('unreadable')}
+ requireSafe(data.length===end-start,'unreadable')
  return data
+}
+// Use bounded chunks for decompression and XML parsing. A byte-backed member
+// needs no Blob or worker file I/O. Give callers of arrayBuffer an independent
+// allocation so a transfer (for example to the PDF reader) cannot detach the ZIP.
+function byteStream(bytes){
+ let cursor=0
+ return new ReadableStream({pull(controller){
+  if(cursor===bytes.length){controller.close();return}
+  const end=Math.min(cursor+65536,bytes.length)
+  controller.enqueue(bytes.subarray(cursor,end))
+  cursor=end
+ }})
+}
+export function byteFile(bytes){
+ return {size:bytes.byteLength,slice(start=0,end=bytes.byteLength){
+  const part=bytes.subarray(start,end)
+  return {size:part.byteLength,arrayBuffer:async()=>new Uint8Array(part).buffer,stream:()=>byteStream(part)}
+ }}
 }
 const crcTable=Uint32Array.from({length:256},(_,x)=>{
  for(let j=0;j<8;j++)x=(x&1)?(x>>>1)^0xedb88320:x>>>1
@@ -29,7 +50,7 @@ function crc32(data){
  return (~crc)>>>0
 }
 async function expand(bytes,format,cap){
- const reader=new Blob([bytes]).stream().pipeThrough(new DecompressionStream(format)).getReader()
+ const reader=byteStream(bytes).pipeThrough(new DecompressionStream(format)).getReader()
  const chunks=[]
  let size=0
  try{
@@ -50,6 +71,38 @@ const view=data=>new DataView(data.buffer,data.byteOffset,data.byteLength)
 const u16=(v,p)=>v.getUint16(p,true)
 const u32=(v,p)=>v.getUint32(p,true)
 const u64=(v,p)=>{const n=Number(v.getBigUint64(p,true));requireSafe(Number.isSafeInteger(n),'limited');return n}
+// Only the staff reader accepts Finder's transport envelope. Check both ZIP
+// directories and every descriptor, including the records we will discard.
+function transportExtra(bytes){
+ const d=view(bytes),seen=new Set()
+ for(let i=0;i<bytes.length;){
+  requireSafe(i+4<=bytes.length)
+  const tag=u16(d,i),n=u16(d,i+2)
+  // Timestamps and Unix ownership only. No path overrides or link targets.
+  requireSafe([0x5855,0x5455,0x7855,0x7875,0x000a].includes(tag)&&!seen.has(tag)&&n<=64)
+  seen.add(tag);i+=4+n
+  requireSafe(i<=bytes.length)
+ }
+}
+async function transportRecord(file,local,pos,raw,flags,method,crc,packed,length){
+ const record=view(await portion(file,local,local+30))
+ requireSafe(u32(record,0)===0x04034b50&&u16(record,6)===flags&&u16(record,8)===method&&u16(record,26)===raw.length)
+ const extra=u16(record,28),offset=local+30+raw.length+extra,descriptor=!!(flags&8)
+ requireSafe(extra<=512&&offset+packed<=pos)
+ const header=await portion(file,local+30,offset)
+ requireSafe(raw.every((b,i)=>b===header[i]))
+ transportExtra(header.subarray(raw.length))
+ const values=[u32(record,14),u32(record,18),u32(record,22)]
+ requireSafe(values.every((n,i)=>n===[crc,packed,length][i])||(descriptor&&values.every(n=>n===0)))
+ let end=offset+packed
+ if(descriptor){
+  const marker=view(await portion(file,end,Math.min(end+16,pos)))
+  const start=u32(marker,0)===0x08074b50?4:0
+  requireSafe(u32(marker,start)===crc&&u32(marker,start+4)===packed&&u32(marker,start+8)===length)
+  end+=start+12
+ }
+ return {offset,end}
+}
 export async function* zipEntries(file,limit=bounds.entries,ratio=bounds.ratio,strict=false){
  const tail=await portion(file,Math.max(0,file.size-65557)),v=view(tail)
  let e=tail.length-22
@@ -94,8 +147,20 @@ export async function* zipEntries(file,limit=bounds.entries,ratio=bounds.ratio,s
   const name=new TextDecoder().decode(raw).replaceAll('\\','/').replace(/^(?:\.\/)+/,'')
   p=end+comment
   const mode=(attr>>>16)&0xf000
-  const descriptor=strict==='streamed-workbook'
-  if(strict){
+  const descriptor=strict==='streamed-workbook',transport=strict==='final-report'
+  const directory=name.endsWith('/')
+  let verified
+  if(transport){
+   requireSafe(local===nextLocal&&comment===0&&extLength<=512)
+   requireSafe(name===new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(raw)&&safeMember(name))
+   requireSafe(!/[:\\\x7f]/.test(name)&&!name.split('/').slice(0,directory?-1:undefined).some(s=>!s||s==='.'||s==='..'))
+   requireSafe((flags&~0x080e)===0&&(method===0||method===8)&&(!mode||mode===(directory?0x4000:0x8000)))
+   requireSafe(!(attr&0x10)||directory)
+   requireSafe(!directory||(!length&&!crc&&packed<=16))
+   transportExtra(central.subarray(n+nameLength,end))
+   verified=await transportRecord(file,local,pos,raw,flags,method,crc,packed,length)
+   nextLocal=verified.end
+  }else if(strict){
    requireSafe(name===new TextDecoder('utf-8',{fatal:true}).decode(raw)&&safeMember(name)&&!name.endsWith('/')&&mode!==0x4000)
    requireSafe((descriptor?flags===12&&method===8:(flags&~0x800)===0)&&local===nextLocal&&comment===0&&extLength===0)
    nextLocal=local+30+nameLength+packed+(descriptor?16:0)
@@ -106,11 +171,12 @@ export async function* zipEntries(file,limit=bounds.entries,ratio=bounds.ratio,s
     requireSafe(u32(tail,0)===0x08074b50&&u32(tail,4)===crc&&u32(tail,8)===packed&&u32(tail,12)===length)
    }
   }
-  if(name.endsWith('/')||mode===0x4000)continue
-  const reason=mode&&mode!==0x8000?'blocked':flags&1?'encrypted':![0,8].includes(method)?'unsupported':null
+  if(!transport&&(directory||mode===0x4000))continue
+  const reason=mode&&mode!==0x8000&&!directory?'blocked':flags&1?'encrypted':![0,8].includes(method)?'unsupported':null
   async function offsetFor(max){
    if(reason)throw fault(reason)
    requireSafe(length<=max&&packed<=max+65536&&length<=Math.max(1,packed)*ratio,'limited')
+   if(verified)return verified.offset
    const record=view(await portion(file,local,local+30))
    requireSafe(u32(record,0)===0x04034b50&&u16(record,8)===method&&u16(record,26)===nameLength&&!(u16(record,6)&1))
    if(strict)requireSafe(u16(record,6)===flags&&u16(record,28)===0&&u32(record,14)===(descriptor?0:crc)&&u32(record,18)===(descriptor?0:packed)&&u32(record,22)===(descriptor?0:length))
@@ -120,7 +186,7 @@ export async function* zipEntries(file,limit=bounds.entries,ratio=bounds.ratio,s
    requireSafe(offset+packed<=pos)
    return offset
   }
-  yield {name,length,method,reason,async *chunks(max){
+  yield {name,length,method,reason,directory,async *chunks(max){
    const offset=await offsetFor(max)
    let stream=file.slice(offset,offset+packed).stream(),checksum=0xffffffff,received=0
    if(method===8)stream=stream.pipeThrough(new DecompressionStream('deflate-raw'))

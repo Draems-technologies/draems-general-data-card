@@ -1,4 +1,4 @@
-# Adapted by Draems from TGDC Data Card 1.6.0 for the Draems edition and report identity.
+# Modified by Draems for the edition and report identity. See NOTICE.txt for origin and licence.
 """Scale smoke test: 5,000 small files give consistent totals. Set DRAEMS_SKIP_SLOW=1 to skip it."""
 import io
 import os

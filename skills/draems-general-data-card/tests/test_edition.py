@@ -1,5 +1,6 @@
-"""Contract checks for the Draems extension, independent of the TGDC tests."""
+"""Contract checks for the Draems edition, scanner and report."""
 import hashlib
+import re
 import json
 from pathlib import Path
 import subprocess
@@ -53,7 +54,7 @@ class EditionTests(unittest.TestCase):
             self.assertIn('Data format specification of the original files', ' '.join(text.split()))
             self.assertEqual(pdf.metadata.producer, 'Draems')
             self.assertEqual(pdf.metadata.author, 'Draems')
-            self.assertNotIn('thegeneraldata.com', text.lower())
+            self.assertEqual(set(re.findall(r'\b[a-z0-9.-]+\.(?:com|net|org|io)\b', text.lower())), {'draems.io'})
             for page in pdf.pages:
                 for annotation in page.get('/Annots', []):
                     self.assertNotIn('/URI', annotation.get_object().get('/A', {}))

@@ -1,5 +1,5 @@
 import {localInventory,readInventory,formatMap,formatKey} from '../src/engine.mjs'
-import {archiveEntries,bounds,privatePath,safeMember,requireSafe,portion,MiB} from './archives.mjs'
+import {archiveEntries,bounds,privatePath,safeMember,requireSafe,portion,MiB,byteFile} from './archives.mjs'
 import {canInspect,inspectDocument} from './documents.mjs'
 import {reasonLabels} from './report.mjs'
 
@@ -63,7 +63,7 @@ export function scanInventory(profile,options={}){
      requireSafe(cap>=0&&(entry.length==null||entry.length<=cap),'limited')
      const data=await entry.read(cap)
      expanded+=data.length;containerBytes+=data.length
-     await inspect(new Blob([data]),prefix+name,level+1)
+     await inspect(byteFile(data),prefix+name,level+1)
     }catch(error){reasons[label(error)]++;archives.excluded++;partial=true}
    }
    opened=true

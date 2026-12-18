@@ -258,15 +258,10 @@ export function cardSpec(profile,review,raw){
   basis:'Answers and record volumes are supplied by the respondent. Units and sources can overlap. No rights or transfer approval is verified.'}
 }
 export function readCard(profile,review,json){
- if(['draems.format-spec/1.0','tgdc-format-spec/1.0'].includes(json?.schema)&&Object.hasOwn(json,'draems')){
+ if((json?.schema==='draems.format-spec/1.0'||(profile.legacyScannerSchema&&json?.schema===profile.legacyScannerSchema))&&Object.hasOwn(json,'draems')){
   const inventory=importScan(profile,json)
   const prefix={lab:'LAB',cad:'CAD',general:'ORG',software:'SWD',gaming:'GME'}[profile.id]
   const code=prefix+'-'+crypto.getRandomValues(new Uint32Array(1))[0].toString(16).padStart(8,'0').toUpperCase()
-  return cardSpec(profile,review,{code,inventory,volumes:[]})
- }
- if(profile.importReport&&json?.schema==='tgdc-format-spec/1.0'){
-  const code='CAD-'+crypto.getRandomValues(new Uint32Array(1))[0].toString(16).padStart(8,'0').toUpperCase()
-  const inventory=profile.importReport(json,formatMap(profile))
   return cardSpec(profile,review,{code,inventory,volumes:[]})
  }
  check(json?.schema===schema&&json.profile===profile.id,'Open a spec.json from the same type and version of Data Card.')

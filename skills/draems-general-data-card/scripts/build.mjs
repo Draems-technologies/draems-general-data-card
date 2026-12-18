@@ -13,8 +13,8 @@ const licenses=[
 ].join('\n\n').replaceAll('--','- -')
 const css=read('src/card.css').replace(/font:([\w-]+)\)/g,(_,name)=>url(name+'.woff2')+')')
 const common=[read('analysis/report.mjs'),read('src/engine.mjs').replace(/^import .*report\.mjs'$/m,''),read('analysis/pdf.mjs')].join('\n')
-const app=[read('src/app.js'),read('src/content.js'),"show(location.hash==='#scan'?4:0,false)"].join('\n')
-const generalNotices=()=>'franc-min 6.2.0, copyright Titus Wormer and contributors. MIT licence as reproduced below for n-gram.\nTGDC extension register adapted from version 1.6.0 under Apache 2.0. CAD excluded, groups changed and business formats added.\n'+['TGDC-LICENSE.txt',...['postal-mime/LICENSE.txt','pdf-lib/LICENSE.md','@streamparser/json/LICENSE','cfb/LICENSE','crc-32/LICENSE','n-gram/license','trigram-utils/license','@pdf-lib/upng/LICENSE','@pdf-lib/standard-fonts/LICENSE.md','tslib/LICENSE.txt','pako/LICENSE'].map(n=>'../node_modules/'+n)].map(file=>file+'\n'+read(file)).join('\n\n').replaceAll('--','- -')
+const app=[read('src/app.js'),read('analysis/file-access.mjs'),read('src/content.js'),"show(location.hash==='#scan'?4:0,false)"].join('\n')
+const generalNotices=()=>'franc-min 6.2.0, copyright Titus Wormer and contributors. MIT licence as reproduced below for n-gram.\nFormat register modified by Draems under Apache 2.0. See NOTICE.txt. CAD excluded, groups changed and business formats added.\n'+['Format-LICENSE.txt',...['postal-mime/LICENSE.txt','pdf-lib/LICENSE.md','@streamparser/json/LICENSE','cfb/LICENSE','crc-32/LICENSE','n-gram/license','trigram-utils/license','@pdf-lib/upng/LICENSE','@pdf-lib/standard-fonts/LICENSE.md','tslib/LICENSE.txt','pako/LICENSE'].map(n=>'../node_modules/'+n)].map(file=>file+'\n'+read(file)).join('\n\n').replaceAll('--','- -')
 const additional=()=>['extended-formats','workflows','evidence'].map(f=>read('src/'+f+'.mjs').replace(/^import .*$/gm,'')).join('\n')
 for(const [id,title,file] of editions){
  if(process.argv.includes('--general')&&id!=='general')continue
@@ -23,7 +23,7 @@ for(const [id,title,file] of editions){
  const {generalProfile,generalReview}=id==='general'?await import('./src/general.mjs'):{}
  const demo=id==='general'?readCard(generalProfile,generalReview,JSON.parse(read('../assets/examples/Example%20spec.json'))):null
  if(demo&&(!demo.example||demo.inventory?.scope!=='Examples only'))throw Error('Use only the synthetic company example.')
- const script=[buildReader(id),common,digital?additional():'',['gaming','software'].includes(id)?read('src/general.mjs').replace(/^import .*$/gm,''):'',read('src/'+id+'.mjs').replace(/^import .*$/gm,''),`const profile={...${id}Profile,reportPDF:${digital}},review=${id}Review,exampleCard=${JSON.stringify(demo)}`,app.replace('show(location.hash',()=> (digital?read('src/general-ui.js')+'\n':'')+'show(location.hash')].join('\n')
+ const script=[await buildReader(id),common,digital?additional():'',['gaming','software'].includes(id)?read('src/general.mjs').replace(/^import .*$/gm,''):'',read('src/'+id+'.mjs').replace(/^import .*$/gm,''),`const profile={...${id}Profile,reportPDF:${digital}},review=${id}Review,exampleCard=${JSON.stringify(demo)}`,app.replace('show(location.hash',()=> (digital?read('src/general-ui.js')+'\n':'')+'show(location.hash')].join('\n')
   .replace(/^export \{.*\}$/gm,'').replace(/^export /gm,'')
  // Parse the compiled scope as well as the individual modules.
  new Function(script)
