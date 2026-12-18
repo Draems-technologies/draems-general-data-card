@@ -2,9 +2,20 @@
 
 Measure how many rows, documents and messages are available. For a workflow estimate, choose one business process and identify the exports needed to follow an individual case.
 
-## Return an inventory to Draems
+## Start the assessment
 
-Complete your questionnaire and use the scan prompt for this collection. The [guided scanner](inventory/README.md) runs locally and produces one return ZIP with a PDF, a file-level Excel inventory, technical answers and the measurement files. Keep the ZIP intact and import it into the same questionnaire. Check all declared systems and correct any differences before making the final report.
+**[Download the Draems questionnaire](https://github.com/Draems-technologies/draems-general-data-card/releases/download/draems-general-data-card-v2.1.0/Draems-assessment.html)**
+
+Open the saved HTML in a desktop browser and choose **General**. No GitHub account is needed. The questionnaire works offline. Scanner setup needs Python 3.12 and internet access.
+
+1. Complete every section, including email, old systems, backups and any holdings outside the selection. Save a private draft if you will close the tab.
+2. Select **Copy scan prompt** for a coding assistant that can run local commands, or **Save Python starter**. Both use the matching release and verify its checksum.
+3. In the [local scanner](inventory/README.md), confirm permission, exclusions and mailbox roles. Match the source codes to approved folders. Check the totals and save one return ZIP.
+4. In the same questionnaire, select **Choose return ZIP**. Follow the links to correct differences. Only share a review preview with an approved model. Confirm the result to download the final PDF, Excel inventory and original scanner reports together.
+
+Keep answers and reports private. The return ZIP contains measurements and declarations. The source files stay on your computer. Check the questionnaire digest in the [release notes](https://github.com/Draems-technologies/draems-general-data-card/releases/tag/draems-general-data-card-v2.1.0).
+
+## Scanner files
 
 [Download the full scanner repository](https://github.com/Draems-technologies/draems-general-data-card/releases/latest/download/draems-general-inventory.zip) · [Verify the release](https://github.com/Draems-technologies/draems-general-data-card/releases/latest/download/SHA256SUMS)
 
