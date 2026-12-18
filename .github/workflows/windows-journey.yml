@@ -1,0 +1,62 @@
+name: Windows assessment in Edge
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'portable/**'
+      - '.github/workflows/windows-journey.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  assessment:
+    name: Windows x64 / Headless Edge / Synthetic archive
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Locate Microsoft Edge and install the locked browser driver
+        run: |
+          $edge = @($env:ProgramFiles, ${env:ProgramFiles(x86)}) |
+            ForEach-Object { Join-Path $_ 'Microsoft\Edge\Application\msedge.exe' } |
+            Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+          if (-not $edge) { throw 'Microsoft Edge is required.' }
+          $info = (Get-Item -LiteralPath $edge).VersionInfo
+          if ($info.ProductName -notlike '*Edge*') { throw 'Expected Microsoft Edge.' }
+          Write-Host $info.ProductName $info.ProductVersion
+          "DRAEMS_WORK=$env:RUNNER_TEMP/draems-journey" >> $env:GITHUB_ENV
+          "DRAEMS_EDGE=$edge" >> $env:GITHUB_ENV
+          npm ci --prefix portable/edge --ignore-scripts --no-audit --no-fund
+      - name: Reproduce, hash and extract the complete Windows ZIP
+        run: python -I -B portable/edge/package.py --build "$env:DRAEMS_WORK" "$env:RUNNER_TEMP/draems-inputs"
+      - name: Start Draems.cmd and run the complete seller journey
+        run: python -I -B portable/edge/run.py "$env:DRAEMS_WORK"
+      - name: Upload the synthetic report and its receipt only
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: draems-windows-report-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/draems-journey/checked/report.zip
+            ${{ runner.temp }}/draems-journey/checked/journey.json
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+      - name: Rehearse detached catalog verification and a changed ZIP
+        shell: powershell
+        run: .\portable\sign-windows.ps1 -Kit "$env:DRAEMS_WORK" -Rehearse

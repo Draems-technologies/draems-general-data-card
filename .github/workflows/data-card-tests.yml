@@ -18,8 +18,10 @@ permissions:
   contents: read
 
 concurrency:
-  group: checks-${{ github.ref }}
-  cancel-in-progress: true
+  # A later Windows test commit must not cancel checks on a released commit
+  # that is still waiting for a Mac runner.
+  group: checks-${{ github.ref }}-${{ github.event_name == 'pull_request' && 'review' || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   test:
