@@ -45,8 +45,7 @@ try {
     $procId = [int]$targets[0].ProcessId
     # Resolve the dialog by its native controls. The desktop automation
     # root on a hosted runner need not expose the folder browser's tree.
-    Add-Type -AssemblyName Accessibility
-    Add-Type -ReferencedAssemblies 'Accessibility' -TypeDefinition @'
+    Add-Type -TypeDefinition @'
 using System;
 using System.Runtime.InteropServices;
 public static class FolderWindow {
@@ -70,40 +69,33 @@ public static class FolderWindow {
     public static IntPtr Tree(IntPtr hwnd) {
         return FindWindowEx(hwnd, IntPtr.Zero, "SysTreeView32", null);
     }
-    [DllImport("oleacc.dll")]
-    static extern int AccessibleObjectFromWindow(IntPtr hwnd, uint id, ref Guid iid, [MarshalAs(UnmanagedType.Interface)] out Accessibility.IAccessible result);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     static extern IntPtr SendMessage(IntPtr hwnd, int msg, IntPtr param, IntPtr item);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    static extern bool PostMessage(IntPtr hwnd, int msg, IntPtr param, IntPtr item);
+    [DllImport("user32.dll")] static extern bool IsWindowEnabled(IntPtr hwnd);
     static IntPtr GetNode(IntPtr tree, int relation, IntPtr node) {
         return SendMessage(tree, 0x110A, new IntPtr(relation), node);
     }
-    // Only the Desktop and its direct children. Use the tree control's
-    // accessibility IDs on runners where UI Automation omits virtual nodes.
-    public static string Choose(IntPtr tree, string name) {
+    // The hosted desktop may provide no accessible text for virtual tree
+    // nodes. Use the actual tree's incremental search in that case. No path
+    // is passed to the dialog. The scanner must return the full random name.
+    public static bool Choose(IntPtr tree, string name) {
         var root = GetNode(tree, 0, IntPtr.Zero);
-        if (root == IntPtr.Zero) return "empty";
+        if (root == IntPtr.Zero) return false;
         SendMessage(tree, 0x1102, new IntPtr(2), root);
-        var child = GetNode(tree, 4, root);
-        if (child == IntPtr.Zero) return "collapsed";
-        var id = typeof(Accessibility.IAccessible).GUID;
-        Accessibility.IAccessible acc;
-        if (AccessibleObjectFromWindow(tree, 0xfffffffc, ref id, out acc) != 0) return "unavailable";
-        bool names = false;
-        for (var n = child; n != IntPtr.Zero; n = GetNode(tree, 1, n)) {
-            int key = SendMessage(tree, 0x112B, IntPtr.Zero, n).ToInt32();
-            if (key == 0) continue;
-            string label;
-            try { label = acc.get_accName(key); } catch (COMException) { continue; }
-            if (!String.IsNullOrEmpty(label)) names = true;
-            if (String.Equals(name, label, StringComparison.Ordinal)) {
-                SendMessage(tree, 0x1114, IntPtr.Zero, n);
-                SendMessage(tree, 0x110B, new IntPtr(9), n);
-                return GetNode(tree, 9, IntPtr.Zero) == n ? "selected" : "selection failed";
-            }
-        }
-        return names ? "folder absent" : "names unavailable";
+        if (GetNode(tree, 4, root) == IntPtr.Zero) return false;
+        SendMessage(tree, 0x110B, new IntPtr(9), root);
+        foreach (char ch in name.Substring(0,10))
+            SendMessage(tree, 0x102, new IntPtr(ch), new IntPtr(1));
+        var selected = GetNode(tree, 9, IntPtr.Zero);
+        return selected != IntPtr.Zero && selected != root;
     }
-    public static IntPtr Button(IntPtr hwnd, int id) { return GetDlgItem(hwnd, id); }
+    public static bool Press(IntPtr hwnd, int id) {
+        var button = GetDlgItem(hwnd,id);
+        return button != IntPtr.Zero && IsWindowEnabled(button) &&
+           PostMessage(button, 0xf5, IntPtr.Zero, IntPtr.Zero);
+    }
 }
 '@
     $phase = 'child dialog'
@@ -131,26 +123,19 @@ public static class FolderWindow {
     if ($Action -eq 'confirm') {
         $phase = 'desktop tree'
         $treeControl = [IntPtr]::new($tree.Current.NativeWindowHandle)
-        $selection = 'unknown'
-        do {
-            $selection = [FolderWindow]::Choose($treeControl,$leaf)
-            if ($selection -eq 'selected') { break }
-            $item = $tree.FindFirst($scope::Descendants,(ByProp ($ui::NameProperty) $leaf))
-            if ($item -and $item.Current.ControlType -eq $types::TreeItem) {
-                $sel = $item.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern)
-                $sel.Select()
-                if ($sel.Current.IsSelected) { $selection = 'selected'; break }
-            }
-            Start-Sleep -Milliseconds 200
-        } while ([DateTime]::UtcNow -lt $stop)
-        if ($selection -ne 'selected') { $phase = "desktop tree $selection"; throw 'No exact desktop item' }
+        $item = $tree.FindFirst($scope::Descendants,(ByProp ($ui::NameProperty) $leaf))
+        if ($item -and $item.Current.ControlType -eq $types::TreeItem) {
+            $sel = $item.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern)
+            $sel.Select()
+            if (!$sel.Current.IsSelected) { throw 'Item unavailable' }
+        } else {
+            $phase = 'folder search'
+            if (![FolderWindow]::Choose($treeControl,$leaf)) { throw 'Folder tree did not respond' }
+        }
     }
     $phase = 'dialog action'
-    $buttonId = if ($Action -eq 'cancel') {'2'} else {'1'}
-    $button = $ui::FromHandle([FolderWindow]::Button($handle,[int]$buttonId))
-    if (!$button -or $button.Current.ProcessId -ne $procId -or $button.Current.ControlType -ne $types::Button) { throw 'No dialog button' }
-    while (!$button.Current.IsEnabled -and [DateTime]::UtcNow -lt $stop) { Start-Sleep -Milliseconds 100 }
-    $button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+    $buttonId = if ($Action -eq 'cancel') {2} else {1}
+    if (![FolderWindow]::Press($handle,$buttonId)) { throw 'Dialog action unavailable' }
     $phase = 'waiting for the picker to exit'
     $picker = Get-Process -Id $procId -ErrorAction SilentlyContinue
     if ($picker -and !$picker.WaitForExit(8000)) { throw 'Picker still open' }
