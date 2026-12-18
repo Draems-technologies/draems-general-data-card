@@ -45,7 +45,8 @@ try {
     $procId = [int]$targets[0].ProcessId
     # Resolve the dialog by its native controls. The desktop automation
     # root on a hosted runner need not expose the folder browser's tree.
-    Add-Type -TypeDefinition @'
+    Add-Type -AssemblyName Accessibility
+    Add-Type -ReferencedAssemblies 'Accessibility' -TypeDefinition @'
 using System;
 using System.Runtime.InteropServices;
 public static class FolderWindow {
@@ -68,6 +69,39 @@ public static class FolderWindow {
     }
     public static IntPtr Tree(IntPtr hwnd) {
         return FindWindowEx(hwnd, IntPtr.Zero, "SysTreeView32", null);
+    }
+    [DllImport("oleacc.dll")]
+    static extern int AccessibleObjectFromWindow(IntPtr hwnd, uint id, ref Guid iid, [MarshalAs(UnmanagedType.Interface)] out Accessibility.IAccessible result);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    static extern IntPtr SendMessage(IntPtr hwnd, int msg, IntPtr param, IntPtr item);
+    static IntPtr GetNode(IntPtr tree, int relation, IntPtr node) {
+        return SendMessage(tree, 0x110A, new IntPtr(relation), node);
+    }
+    // Only the Desktop and its direct children. Use the tree control's
+    // accessibility IDs on runners where UI Automation omits virtual nodes.
+    public static string Choose(IntPtr tree, string name) {
+        var root = GetNode(tree, 0, IntPtr.Zero);
+        if (root == IntPtr.Zero) return "empty";
+        SendMessage(tree, 0x1102, new IntPtr(2), root);
+        var child = GetNode(tree, 4, root);
+        if (child == IntPtr.Zero) return "collapsed";
+        var id = typeof(Accessibility.IAccessible).GUID;
+        Accessibility.IAccessible acc;
+        if (AccessibleObjectFromWindow(tree, 0xfffffffc, ref id, out acc) != 0) return "unavailable";
+        bool names = false;
+        for (var n = child; n != IntPtr.Zero; n = GetNode(tree, 1, n)) {
+            int key = SendMessage(tree, 0x112B, IntPtr.Zero, n).ToInt32();
+            if (key == 0) continue;
+            string label;
+            try { label = acc.get_accName(key); } catch (COMException) { continue; }
+            if (!String.IsNullOrEmpty(label)) names = true;
+            if (String.Equals(name, label, StringComparison.Ordinal)) {
+                SendMessage(tree, 0x1114, IntPtr.Zero, n);
+                SendMessage(tree, 0x110B, new IntPtr(9), n);
+                return GetNode(tree, 9, IntPtr.Zero) == n ? "selected" : "selection failed";
+            }
+        }
+        return names ? "folder absent" : "names unavailable";
     }
     public static IntPtr Button(IntPtr hwnd, int id) { return GetDlgItem(hwnd, id); }
 }
@@ -95,19 +129,21 @@ public static class FolderWindow {
     } while ([DateTime]::UtcNow -lt $stop)
     if (!$window) { throw 'No folder window' }
     if ($Action -eq 'confirm') {
-        $phase = 'unique desktop tree item'
-        $item = $null
+        $phase = 'desktop tree'
+        $treeControl = [IntPtr]::new($tree.Current.NativeWindowHandle)
+        $selection = 'unknown'
         do {
+            $selection = [FolderWindow]::Choose($treeControl,$leaf)
+            if ($selection -eq 'selected') { break }
             $item = $tree.FindFirst($scope::Descendants,(ByProp ($ui::NameProperty) $leaf))
-            if ($item) { break }
-            Start-Sleep -Milliseconds 150
+            if ($item -and $item.Current.ControlType -eq $types::TreeItem) {
+                $sel = $item.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern)
+                $sel.Select()
+                if ($sel.Current.IsSelected) { $selection = 'selected'; break }
+            }
+            Start-Sleep -Milliseconds 200
         } while ([DateTime]::UtcNow -lt $stop)
-        if (!$item -or $item.Current.ControlType -ne $types::TreeItem) { throw 'No exact fixture item' }
-        $phase = 'select desktop tree item'
-        $sel = $item.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern)
-        $sel.Select()
-        while (!$sel.Current.IsSelected -and [DateTime]::UtcNow -lt $stop) { Start-Sleep -Milliseconds 80 }
-        if (!$sel.Current.IsSelected) { throw 'Item unavailable' }
+        if ($selection -ne 'selected') { $phase = "desktop tree $selection"; throw 'No exact desktop item' }
     }
     $phase = 'dialog action'
     $buttonId = if ($Action -eq 'cancel') {'2'} else {'1'}
