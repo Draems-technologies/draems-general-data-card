@@ -1,30 +1,30 @@
 {
   "general": {
     "repository": "draems-general-data-card",
-    "tag": "draems-general-data-card-v2.2.0",
-    "commit": "da57a6cc71a155fb3f0ddef732fd50410608b00c",
-    "url": "https://github.com/Draems-technologies/draems-general-data-card/releases/download/draems-general-data-card-v2.2.0/draems-general-inventory.zip",
-    "sha256": "208ce63e45a9edcbdbb1ed65faefc92bae52b978f240741ab39527cafe082b3f"
+    "tag": "draems-general-data-card-v2.2.1",
+    "commit": "6d3cf8acaaaa8e477743c29b0830ff8f3006b974",
+    "url": "https://github.com/Draems-technologies/draems-general-data-card/releases/download/draems-general-data-card-v2.2.1/draems-general-inventory.zip",
+    "sha256": "e728757382a48089214a0e1e91056c3fcf48bc977c9efbdf907347896e5c80a1"
   },
   "cad": {
     "repository": "draems-cad-data-card",
-    "tag": "draems-cad-data-card-v2.2.0",
-    "commit": "d2bb23def5f4ad152a26a67f2a934ac10e7eeb49",
-    "url": "https://github.com/Draems-technologies/draems-cad-data-card/releases/download/draems-cad-data-card-v2.2.0/draems-cad-inventory.zip",
-    "sha256": "bc06f52837552f35850d2331162a1d4be0f889cc64e7fb926ba817b001a94bc2"
+    "tag": "draems-cad-data-card-v2.2.1",
+    "commit": "b3298bc2e366b3ee34462cbba60e61c6dfc42126",
+    "url": "https://github.com/Draems-technologies/draems-cad-data-card/releases/download/draems-cad-data-card-v2.2.1/draems-cad-inventory.zip",
+    "sha256": "eb7679afca1924cef0747f1b0e7bcda7d29da3a3e5f7f7c961541912e65e3a1c"
   },
   "lab": {
     "repository": "draems-lab-data-card",
-    "tag": "draems-lab-data-card-v2.2.0",
-    "commit": "466c36c988300832592f8ead7c8f7cbb8595e934",
-    "url": "https://github.com/Draems-technologies/draems-lab-data-card/releases/download/draems-lab-data-card-v2.2.0/draems-bio-inventory.zip",
-    "sha256": "193883a60ec381ba61ca55ba708e352f437d628970a354c598e305c042a8bc83"
+    "tag": "draems-lab-data-card-v2.2.1",
+    "commit": "c76a4fd96bcc43e49de7d1d7c6e1f1c34c348a5e",
+    "url": "https://github.com/Draems-technologies/draems-lab-data-card/releases/download/draems-lab-data-card-v2.2.1/draems-bio-inventory.zip",
+    "sha256": "e426dc11dd239bc732f0184bed81ab7d639f882feee4a1cb753f6220c2805a4b"
   },
   "gaming": {
     "repository": "draems-gaming-data-card",
-    "tag": "draems-gaming-data-card-v2.2.0",
-    "commit": "97b9818061bc00b0fd323fea7b7d1e2ead77f086",
-    "url": "https://github.com/Draems-technologies/draems-gaming-data-card/releases/download/draems-gaming-data-card-v2.2.0/draems-gaming-inventory.zip",
-    "sha256": "c88c91f312a9ae4bb5a9bd149a1c3af8317d854c0d447d8257511eb8793dcdeb"
+    "tag": "draems-gaming-data-card-v2.2.1",
+    "commit": "4772c8ba7758f4429d1f9bde6aec680941098c61",
+    "url": "https://github.com/Draems-technologies/draems-gaming-data-card/releases/download/draems-gaming-data-card-v2.2.1/draems-gaming-inventory.zip",
+    "sha256": "585f57869b9c57de437deeb91aebc7272903b00b085361a1075c2f2e603cf7e6"
   }
 }

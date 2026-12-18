@@ -1,6 +1,6 @@
 # Draems Inventory for Windows
 
-These checks exercise the optional Windows x64 package for all four 2.2.0 scanner releases. Run the tests on Windows from a fresh checkout with Python 3.12.
+These checks exercise the optional Windows x64 package for all four 2.2.1 scanner releases. Run the tests on Windows from a fresh checkout with Python 3.12.
 
     python -I -B portable/verify.py
 
